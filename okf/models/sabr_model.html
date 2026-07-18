@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABR stochastic volatility model — FX Options SABR</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#1a1a1a;background:#f8f7f5;min-height:100vh}
+nav{background:#1a1a1a;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px}
+nav a{color:#ccc;text-decoration:none}nav a:hover{color:#fff}
+nav .sep{color:#555}
+.container{max-width:900px;margin:0 auto;padding:32px 24px}
+.front{background:#fff;border:1px solid #e5e3df;border-radius:10px;padding:18px 24px;margin-bottom:28px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.front-label{color:#888;font-weight:500;white-space:nowrap}
+.front-value{color:#333}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#e8f0fe;color:#1a56db;margin-right:4px;margin-bottom:2px}
+.badge.tag{background:#f0fdf4;color:#166534}
+h1{font-size:26px;font-weight:600;margin-bottom:20px;color:#111}
+h2{font-size:19px;font-weight:600;margin:28px 0 12px;color:#111;padding-bottom:6px;border-bottom:1px solid #e5e3df}
+h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:#333}
+p{margin-bottom:12px}
+ul,ol{margin:8px 0 12px 24px}li{margin-bottom:4px}
+pre{background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0;font-size:13px;line-height:1.5}
+code{font-family:'SF Mono',Consolas,monospace}
+p code,li code,td code{background:#f3f2ef;padding:1px 6px;border-radius:4px;font-size:13px;color:#c7254e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f3f2ef;padding:8px 12px;text-align:left;font-weight:600;border-bottom:2px solid #ddd;color:#333}
+td{padding:8px 12px;border-bottom:1px solid #eee}tr:hover td{background:#fafafa}
+a{color:#1a56db}a:hover{text-decoration:underline}
+.timestamp{font-size:12px;color:#aaa;margin-top:24px;text-align:right}
+</style></head>
+<body>
+<nav><span style="font-weight:600;color:#fff">FX Options SABR</span><span class="sep">|</span><a href="../index.html">Index</a><span class="sep">›</span><span>models</span><span class="sep">›</span>sabr_model</nav>
+<div class="container">
+<h1>SABR stochastic volatility model</h1>
+<div class="front"><div class="front-label">Type</div><div class="front-value"><span class="badge" style="background:#0369a122;color:#0369a1">Model</span></div><div class="front-label">Description</div><div class="front-value">Stochastic Alpha Beta Rho model calibrated per currency × tenor × date to the FX vol surface (ATM, 10Δ/25Δ risk reversals and butterflies). Beta fixed at 1.0 for log-normal backbone standard in FX markets.</div><div class="front-label">Resource</div><div class="front-value"><code>file://C:/prod/fx/utilities.py</code></div><div class="front-label">Tags</div><div class="front-value"><span class="badge tag">sabr</span><span class="badge tag">volatility</span><span class="badge tag">calibration</span><span class="badge tag">fx</span><span class="badge tag">options</span><span class="badge tag">model</span></div><div class="front-label">Updated</div><div class="front-value">2026-06-27</div></div>
+<h2>Formula</h2>
+<p>The SABR model (Hagan et al. 2002) gives implied Black vol σ_B for a forward F at strike K and time T:</p>
+<pre><code>σ_B(F,K) = α / [FK]^((1-β)/2) · z/χ(z) · [1 + ((1-β)²/24·α²/(FK)^(1-β) + ρβνα/4·(FK)^((1-β)/2) + (2-3ρ²)/24·ν²)·T]
+
+where:
+  z    = ν/α · (FK)^((1-β)/2) · ln(F/K)
+  χ(z) = ln{[√(1-2ρz+z²) + z - ρ] / (1-ρ)}
+</code></pre>
+<p><strong>ATM approximation</strong> (F ≈ K):</p>
+<pre><code>σ_ATM = α/F^(1-β) · [1 + ((1-β)²/24·α²/F^(2-2β) + ρβνα/4/F^(1-β) + (2-3ρ²)/24·ν²)·T]
+</code></pre>
+<h2>Parameters</h2>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Symbol</th>
+<th>Range</th>
+<th>Fixed?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Initial vol</td>
+<td>α (alpha)</td>
+<td>&gt; 0</td>
+<td>No — calibrated</td>
+</tr>
+<tr>
+<td>CEV exponent</td>
+<td>β (beta)</td>
+<td>[0,1]</td>
+<td><strong>Yes — fixed at 1.0</strong></td>
+</tr>
+<tr>
+<td>Vol-spot correlation</td>
+<td>ρ (rho)</td>
+<td>(-1,1)</td>
+<td>No — calibrated</td>
+</tr>
+<tr>
+<td>Vol of vol</td>
+<td>ν (nu)</td>
+<td>&gt; 0</td>
+<td>No — calibrated</td>
+</tr>
+</tbody>
+</table>
+<p>β=1 (log-normal backbone) is the FX market convention: forward prices are log-normally distributed under the risk-neutral measure.</p>
+<h2>Calibration</h2>
+<p>Implemented in <code>fit_data.py</code> via <code>fit_sabr()</code> in <code>utilities.py</code>:</p>
+<ol>
+<li>For each (date, currency, tenor) triplet, extract the vol surface from <code>vols</code> table: ATM, 25Δ RR, 25Δ BF, 10Δ RR, 10Δ BF.</li>
+<li>Convert RR/BF quotes to 25Δ call, 25Δ put, 10Δ call, 10Δ put vols.</li>
+<li>Recover the corresponding strikes using delta-matching (Newton's method).</li>
+<li>Minimise squared vol error across the 5 strike/vol pairs using L-BFGS-B with bounds: α ∈ (0.001, 5), ρ ∈ (-0.999, 0.999), ν ∈ (0.001, 5).</li>
+<li>Store (alpha, beta, rho, nu) in <code>sabr_parameters</code> table.</li>
+</ol>
+<h2>Outputs stored</h2>
+<pre><code class="language-sql">sabr_parameters(date TEXT, currency TEXT, tenor TEXT,
+                alpha REAL, beta REAL, rho REAL, nu REAL)
+</code></pre>
+<h2>Volga</h2>
+<p>SABR volga (sensitivity to ν) is computed via central finite difference for each option, used as the LP constraint:</p>
+<pre><code class="language-python">volga = (price(nu+h) - price(nu-h)) / (2*h)   # h = 0.10
+</code></pre>
+<p>See <code>FX_Option.get_volga_sabr()</code> in <code>fxoption.py</code>.</p>
+<h2>Interpolation</h2>
+<p>For option tenors not exactly matching calibrated tenors, <code>interpolate_sabr_params()</code> linearly interpolates (α, ρ, ν) in time between the two nearest calibrated tenors.</p>
+<p class="timestamp">Generated 2026-06-27 · OKF v0.1</p>
+</div>
+</body></html>

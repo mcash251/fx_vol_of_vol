@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GBP Portfolio Timeseries — SABR vs Bloomberg</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+     background:#f8f7f5;color:#1a1a1a;font-size:14px;line-height:1.5}
+header{background:#1a1a1a;color:#fff;padding:14px 28px;display:flex;
+        justify-content:space-between;align-items:center}
+header h1{font-size:17px;font-weight:600}
+header .meta{font-size:12px;color:#aaa}
+.main{max-width:1200px;margin:0 auto;padding:24px}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid #e5e3df;border-radius:8px;padding:11px 14px}
+.kpi .label{font-size:10px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.kpi .value{font-size:20px;font-weight:600;margin-top:3px}
+.kpi .sub{font-size:10px;color:#aaa;margin-top:1px}
+.panel{background:#fff;border:1px solid #e5e3df;border-radius:8px;
+        padding:16px 20px;margin-bottom:16px}
+.panel h2{font-size:14px;font-weight:600;color:#111;margin-bottom:12px;
+           padding-bottom:8px;border-bottom:1px solid #eee}
+.chart-wrap{position:relative;height:300px}
+.chart-wrap-sm{position:relative;height:220px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f3f2ef;padding:7px 8px;text-align:left;font-weight:600;
+    color:#555;border-bottom:1px solid #ddd;font-size:11px;text-transform:uppercase}
+td{padding:6px 8px;border-bottom:1px solid #f0f0f0}
+tr:hover td{background:#fafafa}
+.note{font-size:11px;color:#aaa;margin-top:8px;font-style:italic}
+footer{text-align:center;font-size:11px;color:#aaa;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>GBP Options Portfolio — SABR vs Bloomberg Valuation</h1>
+  <div class="meta">2026-01-02 → 2026-06-26
+    &nbsp;|&nbsp; 126 business days &nbsp;|&nbsp; 8 options
+  </div>
+</header>
+
+<div class="main">
+<div style="background:#fffbf0;border:1px solid #f59e0b;border-radius:8px;padding:10px 16px;margin-bottom:18px;font-size:13px;color:#92400e"><strong>Demo mode:</strong> Spot/vol path is GBM simulation; Bloomberg prices are our SABR + realistic noise. Run with live Bloomberg for actual BDH data.</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="label">Portfolio P&amp;L (SABR)</div>
+    <div class="value" style="color:#166534">$+12,710</div>
+    <div class="sub">short-vol, cumulative</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Portfolio P&amp;L (BBG)</div>
+    <div class="value" style="color:#166534">$+13,616</div>
+    <div class="sub">using Bloomberg prices</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Peak P&amp;L</div>
+    <div class="value">$12,710</div>
+    <div class="sub">SABR high-water mark</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Max drawdown</div>
+    <div class="value" style="color:#991b1b">$-60,878</div>
+    <div class="sub">SABR basis</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Tracking RMSE</div>
+    <div class="value">$1,305</div>
+    <div class="sub">SABR vs BBG per day</div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Portfolio P&amp;L — SABR vs Bloomberg (cumulative, $)</h2>
+  <div class="chart-wrap"><canvas id="pnlChart"></canvas></div>
+  <p class="note">Short-vol P&amp;L: premium received at inception minus current mark-to-market.</p>
+</div>
+
+<div class="two-col">
+<div class="panel">
+  <h2>Tracking difference — SABR minus BBG ($)</h2>
+  <div class="chart-wrap-sm"><canvas id="diffChart"></canvas></div>
+  <p class="note">Daily model difference attributable to vol interpolation and convention gaps.</p>
+</div>
+<div class="panel">
+  <h2>Option values at final date (% notional)</h2>
+  <div class="chart-wrap-sm"><canvas id="barChart"></canvas></div>
+</div>
+</div>
+
+<div class="panel">
+  <h2>Per-option summary — final valuation date</h2>
+  <table>
+    <thead><tr>
+      <th>Ticker</th><th>Type</th><th>Strike</th><th>Expiry</th>
+      <th>Position</th><th>Our (SABR) %</th><th>Bloomberg %</th>
+      <th>Diff %</th><th>Diff $</th>
+    </tr></thead>
+    <tbody><tr><td>BOP0023365P</td><td>call</td><td>1.2181</td><td>07/27/2026</td><td>0.41</td><td>0.52901%</td><td>0.53321%</td><td style='color:#991b1b;font-weight:600'>-0.00420%</td><td style='color:#991b1b'>$-42</td></tr><tr><td>BOP0023364V</td><td>put</td><td>1.3076</td><td>08/17/2026</td><td>0.33</td><td>10.04194%</td><td>9.84110%</td><td style='color:#166534;font-weight:600'>+0.20085%</td><td style='color:#166534'>$+2,008</td></tr><tr><td>BOP0023364K</td><td>call</td><td>1.2642</td><td>09/07/2026</td><td>0.80</td><td>0.12682%</td><td>0.12557%</td><td style='color:#166534;font-weight:600'>+0.00126%</td><td style='color:#166534'>$+13</td></tr><tr><td>BOP0023364C</td><td>put</td><td>1.3004</td><td>09/29/2026</td><td>0.35</td><td>9.27297%</td><td>9.32266%</td><td style='color:#991b1b;font-weight:600'>-0.04969%</td><td style='color:#991b1b'>$-497</td></tr><tr><td>BOP00233647</td><td>call</td><td>1.3328</td><td>10/20/2026</td><td>1.00</td><td>0.01271%</td><td>0.01281%</td><td style='color:#991b1b;font-weight:600'>-0.00009%</td><td style='color:#991b1b'>$-1</td></tr><tr><td>BOP0023363G</td><td>put</td><td>1.2769</td><td>11/11/2026</td><td>0.46</td><td>7.10260%</td><td>7.14817%</td><td style='color:#991b1b;font-weight:600'>-0.04556%</td><td style='color:#991b1b'>$-456</td></tr><tr><td>BOP0023362P</td><td>call</td><td>1.2721</td><td>12/02/2026</td><td>0.76</td><td>0.39182%</td><td>0.40848%</td><td style='color:#991b1b;font-weight:600'>-0.01666%</td><td style='color:#991b1b'>$-167</td></tr><tr><td>BOP00233624</td><td>put</td><td>1.2176</td><td>12/24/2026</td><td>1.00</td><td>2.92149%</td><td>2.89490%</td><td style='color:#166534;font-weight:600'>+0.02658%</td><td style='color:#166534'>$+266</td></tr></tbody>
+  </table>
+</div>
+
+</div>
+<footer>GBP Options Portfolio &nbsp;|&nbsp; SABR vs Bloomberg &nbsp;|&nbsp; 2026-01-02 → 2026-06-26</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+var DATES=["2026-01-02", "2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-12", "2026-01-13", "2026-01-14", "2026-01-15", "2026-01-16", "2026-01-19", "2026-01-20", "2026-01-21", "2026-01-22", "2026-01-23", "2026-01-26", "2026-01-27", "2026-01-28", "2026-01-29", "2026-01-30", "2026-02-02", "2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-03", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-25", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11", "2026-06-12", "2026-06-15", "2026-06-16", "2026-06-17", "2026-06-18", "2026-06-19", "2026-06-22", "2026-06-23", "2026-06-24", "2026-06-25", "2026-06-26"];
+var PNL_SABR=[0.0, 797.08, 360.43, -2517.26, -1655.68, -847.96, -4960.66, -7930.65, -5647.94, -7770.06, -5479.77, -2899.58, -3578.71, 2442.23, 4845.47, 5170.17, 5263.44, 5774.64, 4913.69, 1980.52, 5434.07, 5707.55, 6045.3, 2858.44, 1297.47, 1874.93, -2000.07, -233.25, -2633.63, -3813.99, -6656.28, 2344.09, 2487.34, -1875.4, 1939.17, -3464.9, -1880.21, -12805.68, -21674.7, -20133.12, -14912.91, -13327.08, -13945.79, -15842.27, -26562.18, -32190.12, -35691.78, -26923.94, -24112.05, -38495.78, -35609.84, -38633.33, -44580.76, -39018.19, -30071.26, -22419.51, -28852.72, -31352.37, -28447.32, -20415.43, -24122.66, -25285.21, -34666.09, -45504.0, -37916.41, -25946.74, -26209.38, -17818.11, -14840.4, -19854.5, -16811.56, -4797.12, -4895.21, 5524.28, -12474.78, -6115.29, -5014.14, -7079.39, -6243.44, -22196.85, -24004.65, -20537.6, -8206.83, -12211.95, -18881.05, -23175.08, -14843.94, -11955.5, -16318.99, -11831.87, -10891.06, -2658.39, -8134.86, -10735.73, -13972.49, -27176.79, -24082.7, -21545.09, -21393.74, -23488.49, -37208.96, -41267.13, -44748.35, -53150.32, -54833.15, -50476.31, -30774.08, -28949.18, -26309.48, -26961.28, -46673.25, -46800.1, -46109.0, -20708.81, -22512.08, -19449.46, -19493.52, -31256.97, -19563.73, -12121.8, -4576.4, -12825.13, 455.28, -12607.61, -6828.44, 12709.92];
+var PNL_BBG=[0.0, 2776.02, 1920.89, -1213.15, -2054.84, -287.34, -4799.75, -7938.77, -5547.91, -6933.23, -5438.92, -2187.44, -3391.34, 1997.13, 5273.49, 6025.12, 5187.49, 6328.29, 4595.67, 4240.64, 5940.7, 5186.85, 6980.69, 3142.14, 2270.03, 2956.03, -1964.46, 952.12, -2595.76, -3016.43, -5952.02, 2895.39, 4650.96, -519.73, 1881.49, -3961.88, -602.92, -10543.76, -21177.11, -21054.54, -15027.5, -13296.12, -12934.96, -15340.53, -26586.79, -31284.45, -35040.15, -26051.74, -22406.13, -35839.42, -36138.19, -38084.54, -43625.6, -38803.9, -30735.59, -23154.1, -28309.52, -34008.63, -27603.96, -20344.25, -24339.69, -24209.58, -33809.39, -45777.62, -36270.32, -25879.07, -27980.83, -18109.31, -13446.51, -19132.37, -16895.61, -4258.65, -5824.24, 5349.14, -9813.73, -4695.29, -5434.34, -5732.81, -6334.88, -20488.34, -24225.42, -19276.52, -7637.45, -12169.0, -17269.09, -21706.64, -15517.1, -11605.65, -15347.13, -12153.08, -13024.05, -2260.61, -5305.48, -8751.39, -14160.78, -23353.55, -23343.53, -20358.13, -20953.75, -24201.84, -36193.16, -42209.89, -45196.66, -55453.24, -57427.13, -50861.72, -31477.73, -30902.63, -26541.1, -28130.05, -45377.03, -47388.93, -46255.74, -24294.23, -20769.47, -15972.34, -18787.91, -33425.28, -18965.54, -7806.78, -4728.19, -15633.78, -125.38, -13917.46, -6225.28, 13616.46];
+var DIFF_SER=[0.0, -1978.94, -1560.46, -1304.11, 399.17, -560.63, -160.91, 8.12, -100.02, -836.83, -40.86, -712.14, -187.37, 445.1, -428.03, -854.94, 75.95, -553.65, 318.03, -2260.12, -506.63, 520.7, -935.38, -283.7, -972.56, -1081.1, -35.62, -1185.37, -37.88, -797.57, -704.26, -551.3, -2163.61, -1355.67, 57.68, 496.98, -1277.28, -2261.92, -497.59, 921.42, 114.59, -30.97, -1010.83, -501.74, 24.61, -905.66, -651.63, -872.2, -1705.92, -2656.37, 528.34, -548.79, -955.16, -214.29, 664.33, 734.58, -543.2, 2656.26, -843.36, -71.18, 217.03, -1075.63, -856.7, 273.62, -1646.09, -67.67, 1771.45, 291.2, -1393.89, -722.13, 84.05, -538.47, 929.03, 175.14, -2661.06, -1420.0, 420.2, -1346.58, 91.44, -1708.51, 220.77, -1261.09, -569.38, -42.95, -1611.96, -1468.44, 673.16, -349.85, -971.86, 321.21, 2132.99, -397.78, -2829.39, -1984.34, 188.29, -3823.24, -739.17, -1186.96, -439.99, 713.35, -1015.81, 942.76, 448.31, 2302.92, 2593.98, 385.42, 703.65, 1953.46, 231.62, 1168.77, -1296.22, 588.83, 146.75, 3585.42, -1742.6, -3477.12, -705.61, 2168.3, -598.19, -4315.02, 151.79, 2808.65, 580.66, 1309.85, -603.15, -906.53];
+var OPT_LABELS=["BOP0023365P", "BOP0023364V", "BOP0023364K", "BOP0023364C", "BOP00233647", "BOP0023363G", "BOP0023362P", "BOP00233624"];
+var SABR_FINAL=[0.52901, 10.04194, 0.12682, 9.27297, 0.01271, 7.1026, 0.39182, 2.92149];
+var BBG_FINAL=[0.53321, 9.8411, 0.12557, 9.32266, 0.01281, 7.14817, 0.40848, 2.8949];
+
+// P&L chart
+new Chart(document.getElementById('pnlChart'),{
+  type:'line',
+  data:{labels:DATES,datasets:[
+    {label:'SABR P&L',data:PNL_SABR,borderColor:'#2563eb',
+     backgroundColor:'rgba(37,99,235,.08)',tension:.3,pointRadius:0,borderWidth:2,fill:true},
+    {label:'Bloomberg P&L',data:PNL_BBG,borderColor:'#16a34a',
+     backgroundColor:'rgba(22,163,74,.05)',tension:.3,pointRadius:0,borderWidth:2,
+     borderDash:[5,3],fill:false}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}},
+             tooltip:{mode:'index',intersect:false,
+               callbacks:{label:function(ctx){
+                 return ctx.dataset.label+': $'+ctx.parsed.y.toLocaleString();
+               }}}},
+    scales:{
+      x:{ticks:{maxTicksLimit:12,color:'#888'},grid:{color:'rgba(0,0,0,.04)'}},
+      y:{ticks:{color:'#888',callback:function(v){return '$'+v.toLocaleString();}},
+         grid:{color:'rgba(0,0,0,.04)'}}
+    }}
+});
+
+// Diff chart
+var diffColors = DIFF_SER.map(function(v){
+  return v>=0?'rgba(22,101,52,.7)':'rgba(153,27,27,.7)';
+});
+new Chart(document.getElementById('diffChart'),{
+  type:'bar',
+  data:{labels:DATES,datasets:[
+    {label:'SABR minus BBG ($)',data:DIFF_SER,backgroundColor:diffColors,borderWidth:0}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+             tooltip:{callbacks:{label:function(ctx){
+               return 'Diff: $'+ctx.parsed.y.toLocaleString();
+             }}}},
+    scales:{
+      x:{ticks:{maxTicksLimit:10,color:'#888'},grid:{display:false}},
+      y:{ticks:{color:'#888',callback:function(v){return '$'+v.toLocaleString();}},
+         grid:{color:'rgba(0,0,0,.04)'}}
+    }}
+});
+
+// Bar chart — final values
+new Chart(document.getElementById('barChart'),{
+  type:'bar',
+  data:{labels:OPT_LABELS,datasets:[
+    {label:'SABR %',data:SABR_FINAL,backgroundColor:'rgba(37,99,235,.75)',borderWidth:0},
+    {label:'BBG %', data:BBG_FINAL, backgroundColor:'rgba(22,163,74,.75)', borderWidth:0}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},
+    scales:{
+      x:{ticks:{color:'#888',font:{size:10}},grid:{display:false}},
+      y:{ticks:{color:'#888',callback:function(v){return v.toFixed(3)+'%';}},
+         grid:{color:'rgba(0,0,0,.04)'}}
+    }}
+});
+</script>
+</body></html>

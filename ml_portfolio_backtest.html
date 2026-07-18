@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FX Vol Portfolio — XGBoost Walk-Forward</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--border:#21262d;--text:#e6edf3;--muted:#8b949e;
+      --green:#3fb950;--red:#f85149;--blue:#58a6ff;--orange:#d29922;--purple:#bc8cff;--yellow:#e3b341;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;padding:20px;max-width:1400px;margin:0 auto}
+h1{font-size:1.6rem;font-weight:700;margin-bottom:4px}
+.sub{color:var(--muted);font-size:.85rem;margin-bottom:24px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:18px}
+.card h2{font-size:.85rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px}
+canvas{max-height:280px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:right;padding:7px 12px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border)}
+th:first-child{text-align:left}
+td{padding:7px 12px;border-bottom:1px solid var(--border);text-align:right}
+td:first-child{text-align:left;font-weight:600}
+tr:last-child td{border-bottom:none}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px}
+.kpi-label{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.kpi-val{font-size:1.35rem;font-weight:700}
+.kpi-sub{color:var(--muted);font-size:.75rem;margin-top:2px}
+.method-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.section-title{font-size:1.1rem;font-weight:600;margin:24px 0 12px;border-bottom:1px solid var(--border);padding-bottom:8px}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.75rem;font-weight:600;background:#1c2a3e;color:var(--blue)}
+.note{color:var(--muted);font-size:.78rem;margin-top:8px}
+.yr-grid{display:grid;gap:4px;font-size:12px}
+.yr-cell{padding:5px 8px;border-radius:4px;text-align:center;font-weight:600}
+.stress-bar{height:12px;border-radius:3px;min-width:2px}
+</style>
+</head>
+<body>
+
+<h1>FX Volatility — XGBoost Walk-Forward Portfolio</h1>
+<p class="sub">Short delta-hedged options · 5 CCY pairs (EURUSD, GBPUSD, AUDUSD, USDCAD, USDJPY) · 12M train / 1M OOS · Jan 2019 – Nov 2025 · $1M notional per option · Transaction costs + ±10% stress constraint</p>
+
+<!-- KPI Strip -->
+<div class="kpi-grid" id="kpiStrip"></div>
+
+<!-- Cum P&L chart + Summary table -->
+<div class="grid2">
+  <div class="card">
+    <h2>Cumulative Net P&amp;L (after transaction costs)</h2>
+    <canvas id="cumChart"></canvas>
+  </div>
+  <div class="card">
+    <h2>Strategy Comparison</h2>
+    <table id="summaryTable"></table>
+    <p class="note" style="margin-top:12px">* Net Sharpe includes monthly TC drag · Positions capped so portfolio stress loss ≤ $1M on ±10% spot shock</p>
+  </div>
+</div>
+
+<!-- Annual P&L -->
+<div class="section-title">Annual Net P&L by Strategy</div>
+<div class="card" style="margin-bottom:16px">
+  <canvas id="annualChart"></canvas>
+</div>
+
+<!-- TC breakdown + Gross vs Net -->
+<div class="grid2">
+  <div class="card">
+    <h2>Gross vs Net P&L (Transaction Cost Impact)</h2>
+    <canvas id="tcChart"></canvas>
+    <p class="note">TC = bid-ask half-spread × vega, charged once per option at entry each month</p>
+  </div>
+  <div class="card">
+    <h2>Stress Test: Per-Option ±10% Spot Shock (avg, $1M notional, short delta-hedged)</h2>
+    <div id="stressPanel" style="margin-top:8px"></div>
+    <p class="note" style="margin-top:12px">Portfolio optimizer enforces: Σ |stress_i × w_i| ≤ $1,000,000 for both up and down scenarios. Short delta-hedged position; full SABR + B76 revaluation.</p>
+  </div>
+</div>
+
+<!-- Year-by-year heat map -->
+<div class="section-title">Year-by-Year Net P&L Heat Map</div>
+<div class="card" style="margin-bottom:16px">
+  <div id="heatmap"></div>
+</div>
+
+<script>
+const DATA = {"methods":{"rank":{"label":"Rank (ML-greedy)","color":"#58a6ff","gross":1115771,"tc":-263384,"net":852387,"sharpe_net":1.43,"sharpe_gross":1.91,"max_dd":-90878,"win_rate":0.6225,"n_pos":11.2,"annual":{"2018":110901,"2019":299666,"2020":160551,"2021":83377,"2022":50700,"2023":59134,"2024":54409,"2025":104735,"2026":-71087},"cum_series":[["2018-07-31",15043],["2018-08-31",12549],["2018-09-30",17013],["2018-10-31",36519],["2018-11-30",35226],["2018-12-31",110901],["2019-01-31",167442],["2019-02-28",187021],["2019-03-31",199338],["2019-04-30",263889],["2019-05-31",288717],["2019-06-30",333748],["2019-07-31",320713],["2019-08-31",307066],["2019-09-30",369247],["2019-10-31",391437],["2019-11-30",408743],["2019-12-31",410568],["2020-01-31",431906],["2020-02-29",413287],["2020-03-31",388233],["2020-04-30",479035],["2020-05-31",512402],["2020-06-30",499085],["2020-07-31",519072],["2020-08-31",526179],["2020-09-30",537485],["2020-10-31",544747],["2020-11-30",568171],["2020-12-31",571119],["2021-01-31",575022],["2021-02-28",569028],["2021-03-31",590734],["2021-04-30",592997],["2021-05-31",591257],["2021-06-30",598224],["2021-07-31",608343],["2021-08-31",623378],["2021-09-30",630309],["2021-10-31",631916],["2021-11-30",655807],["2021-12-31",654496],["2022-01-31",666807],["2022-02-28",659814],["2022-03-31",654251],["2022-04-30",640830],["2022-05-31",636027],["2022-06-30",635726],["2022-07-31",633574],["2022-08-31",638994],["2022-09-30",619808],["2022-10-31",696128],["2022-11-30",694714],["2022-12-31",705196],["2023-01-31",709336],["2023-02-28",721410],["2023-03-31",722570],["2023-04-30",738193],["2023-05-31",743184],["2023-06-30",741938],["2023-07-31",741544],["2023-08-31",751479],["2023-09-30",769345],["2023-10-31",768247],["2023-11-30",766496],["2023-12-31",764330],["2024-01-31",769851],["2024-02-29",779577],["2024-03-31",783150],["2024-04-30",777472],["2024-05-31",775956],["2024-06-30",781217],["2024-07-31",805441],["2024-08-31",797789],["2024-09-30",801647],["2024-10-31",808207],["2024-11-30",810213],["2024-12-31",818739],["2025-01-31",816863],["2025-02-28",837721],["2025-03-31",847938],["2025-04-30",847906],["2025-05-31",860995],["2025-06-30",861122],["2025-07-31",870451],["2025-08-31",871593],["2025-09-30",880480],["2025-10-31",894775],["2025-11-30",921639],["2025-12-31",923474],["2026-01-31",916841],["2026-02-28",926590],["2026-03-31",908310],["2026-04-30",911104],["2026-05-31",919693],["2026-06-30",852387]]},"lp":{"label":"LP Optimizer","color":"#3fb950","gross":186108,"tc":-149430,"net":36678,"sharpe_net":0.31,"sharpe_gross":1.72,"max_dd":-30473,"win_rate":0.611,"n_pos":8.8,"annual":{"2018":5801,"2019":32707,"2020":-13815,"2021":12085,"2022":1951,"2023":4070,"2024":-3753,"2025":4070,"2026":-6438},"cum_series":[["2018-07-31",-1021],["2018-08-31",-1365],["2018-09-30",-2314],["2018-10-31",631],["2018-11-30",-1992],["2018-12-31",5801],["2019-01-31",13981],["2019-02-28",16234],["2019-03-31",17059],["2019-04-30",30584],["2019-05-31",30393],["2019-06-30",31353],["2019-07-31",28344],["2019-08-31",25354],["2019-09-30",28488],["2019-10-31",33847],["2019-11-30",39055],["2019-12-31",38508],["2020-01-31",41118],["2020-02-29",38170],["2020-03-31",13116],["2020-04-30",18818],["2020-05-31",23183],["2020-06-30",23670],["2020-07-31",25216],["2020-08-31",25068],["2020-09-30",26167],["2020-10-31",27846],["2020-11-30",26816],["2020-12-31",24693],["2021-01-31",24214],["2021-02-28",23870],["2021-03-31",31175],["2021-04-30",32108],["2021-05-31",29419],["2021-06-30",33693],["2021-07-31",33229],["2021-08-31",34795],["2021-09-30",34785],["2021-10-31",34089],["2021-11-30",35982],["2021-12-31",36778],["2022-01-31",38943],["2022-02-28",37366],["2022-03-31",36160],["2022-04-30",31926],["2022-05-31",32530],["2022-06-30",31929],["2022-07-31",29842],["2022-08-31",29762],["2022-09-30",27405],["2022-10-31",37937],["2022-11-30",36663],["2022-12-31",38729],["2023-01-31",40028],["2023-02-28",42318],["2023-03-31",42963],["2023-04-30",46286],["2023-05-31",46962],["2023-06-30",45512],["2023-07-31",44601],["2023-08-31",43723],["2023-09-30",46584],["2023-10-31",46587],["2023-11-30",43589],["2023-12-31",42799],["2024-01-31",41062],["2024-02-29",44205],["2024-03-31",44051],["2024-04-30",43202],["2024-05-31",41848],["2024-06-30",42185],["2024-07-31",43001],["2024-08-31",40314],["2024-09-30",39138],["2024-10-31",41154],["2024-11-30",39735],["2024-12-31",39046],["2025-01-31",37962],["2025-02-28",39372],["2025-03-31",39035],["2025-04-30",38940],["2025-05-31",43014],["2025-06-30",40790],["2025-07-31",40959],["2025-08-31",40180],["2025-09-30",40156],["2025-10-31",44134],["2025-11-30",44809],["2025-12-31",43116],["2026-01-31",40196],["2026-02-28",41066],["2026-03-31",36866],["2026-04-30",36404],["2026-05-31",38204],["2026-06-30",36678]]},"baseline":{"label":"Baseline","color":"#8b949e","gross":1112376,"tc":-263410,"net":848966,"sharpe_net":1.43,"sharpe_gross":1.9,"max_dd":-90878,"win_rate":0.6225,"n_pos":11.3,"annual":{"2018":110901,"2019":299666,"2020":157130,"2021":83377,"2022":50700,"2023":59134,"2024":54409,"2025":104735,"2026":-71087},"cum_series":[["2018-07-31",15043],["2018-08-31",12549],["2018-09-30",17013],["2018-10-31",36519],["2018-11-30",35226],["2018-12-31",110901],["2019-01-31",167442],["2019-02-28",187021],["2019-03-31",199338],["2019-04-30",263889],["2019-05-31",288717],["2019-06-30",333748],["2019-07-31",320713],["2019-08-31",307066],["2019-09-30",369247],["2019-10-31",391437],["2019-11-30",408743],["2019-12-31",410568],["2020-01-31",431906],["2020-02-29",413287],["2020-03-31",384812],["2020-04-30",475615],["2020-05-31",508981],["2020-06-30",495665],["2020-07-31",515651],["2020-08-31",522758],["2020-09-30",534064],["2020-10-31",541326],["2020-11-30",564750],["2020-12-31",567698],["2021-01-31",571601],["2021-02-28",565607],["2021-03-31",587313],["2021-04-30",589576],["2021-05-31",587836],["2021-06-30",594803],["2021-07-31",604922],["2021-08-31",619957],["2021-09-30",626888],["2021-10-31",628495],["2021-11-30",652387],["2021-12-31",651075],["2022-01-31",663386],["2022-02-28",656393],["2022-03-31",650830],["2022-04-30",637409],["2022-05-31",632606],["2022-06-30",632305],["2022-07-31",630153],["2022-08-31",635573],["2022-09-30",616387],["2022-10-31",692707],["2022-11-30",691293],["2022-12-31",701775],["2023-01-31",705915],["2023-02-28",717989],["2023-03-31",719149],["2023-04-30",734772],["2023-05-31",739763],["2023-06-30",738517],["2023-07-31",738124],["2023-08-31",748058],["2023-09-30",765924],["2023-10-31",764826],["2023-11-30",763075],["2023-12-31",760909],["2024-01-31",766430],["2024-02-29",776156],["2024-03-31",779729],["2024-04-30",774051],["2024-05-31",772535],["2024-06-30",777797],["2024-07-31",802020],["2024-08-31",794368],["2024-09-30",798226],["2024-10-31",804786],["2024-11-30",806792],["2024-12-31",815318],["2025-01-31",813442],["2025-02-28",834300],["2025-03-31",844517],["2025-04-30",844485],["2025-05-31",857574],["2025-06-30",857701],["2025-07-31",867030],["2025-08-31",868172],["2025-09-30",877059],["2025-10-31",891354],["2025-11-30",918218],["2025-12-31",920053],["2026-01-31",913420],["2026-02-28",923169],["2026-03-31",904889],["2026-04-30",907683],["2026-05-31",916272],["2026-06-30",848966]]},"ls_lp":{"label":"LP Long/Short ($3M)","color":"#f78166","gross":316278,"tc":-298115,"net":18163,"sharpe_net":0.1,"sharpe_gross":2.11,"max_dd":-77082,"win_rate":0.5797,"n_pos":17.5,"annual":{"2018":9092,"2019":33555,"2020":2037,"2021":-2606,"2022":13025,"2023":-25405,"2024":-32276,"2025":-2019,"2026":22758},"cum_series":[["2018-07-31",-1209],["2018-08-31",-3607],["2018-09-30",-4307],["2018-10-31",-2168],["2018-11-30",1762],["2018-12-31",9092],["2019-01-31",17272],["2019-02-28",19525],["2019-03-31",22174],["2019-04-30",35699],["2019-05-31",35507],["2019-06-30",36467],["2019-07-31",33458],["2019-08-31",35557],["2019-09-30",38691],["2019-10-31",43039],["2019-11-30",44201],["2019-12-31",42648],["2020-01-31",44677],["2020-02-29",44869],["2020-03-31",44869],["2020-04-30",49485],["2020-05-31",47407],["2020-06-30",48154],["2020-07-31",46108],["2020-08-31",43891],["2020-09-30",45499],["2020-10-31",47216],["2020-11-30",46186],["2020-12-31",44685],["2021-01-31",43971],["2021-02-28",42809],["2021-03-31",50115],["2021-04-30",48629],["2021-05-31",43994],["2021-06-30",48268],["2021-07-31",47855],["2021-08-31",49409],["2021-09-30",49360],["2021-10-31",43707],["2021-11-30",42464],["2021-12-31",42078],["2022-01-31",43161],["2022-02-28",44702],["2022-03-31",42317],["2022-04-30",32600],["2022-05-31",32093],["2022-06-30",29968],["2022-07-31",26950],["2022-08-31",21984],["2022-09-30",42766],["2022-10-31",50175],["2022-11-30",55721],["2022-12-31",55104],["2023-01-31",52246],["2023-02-28",51171],["2023-03-31",48970],["2023-04-30",52293],["2023-05-31",47855],["2023-06-30",44030],["2023-07-31",40196],["2023-08-31",39017],["2023-09-30",40867],["2023-10-31",37537],["2023-11-30",32107],["2023-12-31",29699],["2024-01-31",27584],["2024-02-29",29422],["2024-03-31",27919],["2024-04-30",25419],["2024-05-31",21263],["2024-06-30",17962],["2024-07-31",15037],["2024-08-31",12359],["2024-09-30",7528],["2024-10-31",5006],["2024-11-30",1193],["2024-12-31",-2577],["2025-01-31",-5487],["2025-02-28",-8588],["2025-03-31",-7934],["2025-04-30",2885],["2025-05-31",3586],["2025-06-30",1915],["2025-07-31",2079],["2025-08-31",-548],["2025-09-30",-904],["2025-10-31",-83],["2025-11-30",-760],["2025-12-31",-4595],["2026-01-31",-11349],["2026-02-28",-13656],["2026-03-31",-17102],["2026-04-30",-17103],["2026-05-31",-15776],["2026-06-30",18163]]},"ls_xl":{"label":"LP Long/Short XL ($10M/5\u00d7)","color":"#d2a8ff","gross":1474144,"tc":-2722619,"net":-1248475,"sharpe_net":-1.21,"sharpe_gross":2.28,"max_dd":-1416647,"win_rate":0.5822,"n_pos":49.6,"annual":{"2018":-37532,"2019":-45597,"2020":-205516,"2021":-142477,"2022":-117438,"2023":-228134,"2024":-278701,"2025":-162578,"2026":-30502},"cum_series":[["2018-07-31",-20913],["2018-08-31",-42923],["2018-09-30",-67251],["2018-10-31",-68482],["2018-11-30",-54648],["2018-12-31",-37532],["2019-01-31",-21351],["2019-02-28",-30984],["2019-03-31",-34699],["2019-04-30",22133],["2019-05-31",12578],["2019-06-30",11035],["2019-07-31",-13037],["2019-08-31",-22933],["2019-09-30",-30479],["2019-10-31",-60415],["2019-11-30",-61954],["2019-12-31",-83129],["2020-01-31",-82074],["2020-02-29",-77215],["2020-03-31",-77215],["2020-04-30",-110427],["2020-05-31",-123756],["2020-06-30",-134033],["2020-07-31",-167554],["2020-08-31",-200410],["2020-09-30",-233380],["2020-10-31",-246898],["2020-11-30",-263941],["2020-12-31",-288645],["2021-01-31",-299911],["2021-02-28",-318695],["2021-03-31",-301692],["2021-04-30",-299281],["2021-05-31",-326306],["2021-06-30",-315132],["2021-07-31",-335542],["2021-08-31",-345932],["2021-09-30",-377105],["2021-10-31",-399738],["2021-11-30",-422740],["2021-12-31",-431122],["2022-01-31",-452307],["2022-02-28",-470830],["2022-03-31",-510992],["2022-04-30",-547549],["2022-05-31",-556726],["2022-06-30",-571517],["2022-07-31",-597940],["2022-08-31",-632415],["2022-09-30",-558788],["2022-10-31",-540209],["2022-11-30",-529876],["2022-12-31",-548560],["2023-01-31",-572007],["2023-02-28",-569954],["2023-03-31",-602069],["2023-04-30",-618895],["2023-05-31",-640668],["2023-06-30",-658820],["2023-07-31",-687201],["2023-08-31",-701751],["2023-09-30",-701427],["2023-10-31",-726832],["2023-11-30",-753225],["2023-12-31",-776694],["2024-01-31",-785114],["2024-02-29",-788405],["2024-03-31",-815425],["2024-04-30",-836149],["2024-05-31",-860304],["2024-06-30",-889103],["2024-07-31",-915413],["2024-08-31",-947943],["2024-09-30",-969880],["2024-10-31",-988870],["2024-11-30",-1023462],["2024-12-31",-1055396],["2025-01-31",-1080035],["2025-02-28",-1108943],["2025-03-31",-1118134],["2025-04-30",-1071991],["2025-05-31",-1087355],["2025-06-30",-1116839],["2025-07-31",-1107799],["2025-08-31",-1135396],["2025-09-30",-1160565],["2025-10-31",-1171726],["2025-11-30",-1197243],["2025-12-31",-1217973],["2026-01-31",-1259339],["2026-02-28",-1296542],["2026-03-31",-1324308],["2026-04-30",-1346456],["2026-05-31",-1367654],["2026-06-30",-1248475]]}},"stress":{"AUDUSD":{"stress_up":-2345.0,"stress_dn":-68198.0},"EURUSD":{"stress_up":-1798.0,"stress_dn":-110418.0},"GBPUSD":{"stress_up":-1753.0,"stress_dn":-126318.0},"USDCAD":{"stress_up":3174.0,"stress_dn":-115257.0},"USDJPY":{"stress_up":10049.0,"stress_dn":-100335.0}},"updated":"2026-07-08"};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────
+const fmt = v => v >= 0
+  ? '+$' + (Math.abs(v) >= 1e6 ? (v/1e6).toFixed(2)+'M' : (v/1e3).toFixed(0)+'K')
+  : '-$' + (Math.abs(v) >= 1e6 ? (Math.abs(v)/1e6).toFixed(2)+'M' : (Math.abs(v)/1e3).toFixed(0)+'K');
+const fmtInt = v => (v >= 0 ? '+' : '') + v.toLocaleString();
+const cc = v => v >= 0 ? 'pos' : 'neg';
+const METHODS = ['rank','lp','baseline'];
+const MLABELS = {'rank':'Rank (ML-greedy)','lp':'LP Optimizer','baseline':'Baseline'};
+
+// ─── KPI Strip (Rank) ─────────────────────────────────────────────────────
+const r = DATA.methods.rank;
+const kpis = [
+  {label:'Best: Rank Net P&L', val:fmt(r.net), cls:'pos'},
+  {label:'Rank Net Sharpe', val:r.sharpe_net.toFixed(2), cls:'pos', sub:'after TC'},
+  {label:'Rank Gross Sharpe', val:r.sharpe_gross.toFixed(2), cls:'pos', sub:'pre-TC'},
+  {label:'Rank Ann. Net Return', val:fmt(r.ann_net), cls:'pos', sub:'avg/year'},
+  {label:'Rank Total TC', val:fmt(r.tc), cls:'neg', sub:'over 7 yrs'},
+  {label:'Rank Avg Positions', val:r.avg_pos, cls:'', sub:'per month'},
+  {label:'Rank Max Drawdown', val:fmt(r.maxdd), cls:'neg'},
+  {label:'Rank Win Rate', val:r.win_rate+'%', cls:'pos', sub:'daily'},
+];
+document.getElementById('kpiStrip').innerHTML = kpis.map(k =>
+  `<div class="kpi"><div class="kpi-label">${k.label}</div>
+   <div class="kpi-val ${k.cls}">${k.val}</div>
+   ${k.sub ? '<div class="kpi-sub">'+k.sub+'</div>' : ''}</div>`
+).join('');
+
+// ─── Cumulative Chart ─────────────────────────────────────────────────────
+(function(){
+  const ctx = document.getElementById('cumChart').getContext('2d');
+  const datasets = METHODS.map(m => {
+    const d = DATA.methods[m];
+    return {
+      label: MLABELS[m],
+      data: d.cum.map(([date,v]) => ({x: date, y: v})),
+      borderColor: d.color,
+      backgroundColor: 'transparent',
+      borderWidth: m === 'rank' ? 2.5 : 1.5,
+      pointRadius: 0, tension: 0.2
+    };
+  });
+  new Chart(ctx, {
+    type: 'line',
+    data: {datasets},
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {labels: {color:'#8b949e', boxWidth:12}},
+        tooltip: {callbacks: {label: ctx => ' ' + MLABELS[ctx.dataset.label] + ': ' + fmt(ctx.parsed.y)}}
+      },
+      scales: {
+        x: {type:'category', ticks:{color:'#8b949e', maxTicksLimit:8}, grid:{color:'#21262d'}},
+        y: {ticks:{color:'#8b949e', callback:v=>fmt(v)}, grid:{color:'#21262d'}}
+      }
+    }
+  });
+})();
+
+// ─── Summary Table ────────────────────────────────────────────────────────
+(function(){
+  const tbl = document.getElementById('summaryTable');
+  const hdr = `<thead><tr>
+    <th>Metric</th>
+    ${METHODS.map(m=>`<th><span class="method-dot" style="background:${DATA.methods[m].color}"></span>${MLABELS[m]}</th>`).join('')}
+  </tr></thead>`;
+  const rows = [
+    ['Gross P&L',       m => fmt(DATA.methods[m].gross), true],
+    ['TC Drag',         m => fmt(DATA.methods[m].tc), false],
+    ['Net P&L',         m => fmt(DATA.methods[m].net), true],
+    ['Ann. Net Return', m => fmt(DATA.methods[m].ann_net), true],
+    ['Sharpe (gross)',  m => DATA.methods[m].sharpe_gross.toFixed(2), true],
+    ['Sharpe (net)',    m => DATA.methods[m].sharpe_net.toFixed(2), true],
+    ['Max Drawdown',    m => fmt(DATA.methods[m].maxdd), false],
+    ['Win Rate (daily)',m => DATA.methods[m].win_rate + '%', true],
+    ['Avg Positions',   m => DATA.methods[m].avg_pos, true],
+  ];
+  const tbody = rows.map(([label, fn, pos]) =>
+    `<tr><td>${label}</td>${METHODS.map(m => {
+      const v = fn(m);
+      const cls = pos ? cc(parseFloat(String(v).replace(/[$+,KM%]/g,''))) : '';
+      return `<td class="${cls}">${v}</td>`;
+    }).join('')}</tr>`
+  ).join('');
+  tbl.innerHTML = hdr + '<tbody>' + tbody + '</tbody>';
+})();
+
+// ─── Annual Bar Chart ─────────────────────────────────────────────────────
+(function(){
+  const ctx = document.getElementById('annualChart').getContext('2d');
+  const years = Object.keys(DATA.methods.rank.annual);
+  const datasets = METHODS.map(m => ({
+    label: MLABELS[m],
+    data: years.map(y => DATA.methods[m].annual[y] || 0),
+    backgroundColor: DATA.methods[m].color + 'cc',
+    borderColor: DATA.methods[m].color,
+    borderWidth: 1,
+    borderRadius: 4
+  }));
+  new Chart(ctx, {
+    type: 'bar',
+    data: {labels: years, datasets},
+    options: {
+      responsive: true,
+      plugins: {legend: {labels: {color:'#8b949e',boxWidth:12}},
+                tooltip: {callbacks: {label: ctx => ' '+ctx.dataset.label+': '+fmt(ctx.parsed.y)}}},
+      scales: {
+        x: {ticks:{color:'#8b949e'}, grid:{color:'#21262d'}},
+        y: {ticks:{color:'#8b949e',callback:v=>fmt(v)}, grid:{color:'#21262d'}}
+      }
+    }
+  });
+})();
+
+// ─── TC Gross vs Net ──────────────────────────────────────────────────────
+(function(){
+  const ctx = document.getElementById('tcChart').getContext('2d');
+  const d = {
+    labels: METHODS.map(m => MLABELS[m]),
+    datasets: [
+      {label:'Gross P&L', data: METHODS.map(m=>DATA.methods[m].gross),
+       backgroundColor:'#58a6ff99',borderColor:'#58a6ff',borderWidth:1,borderRadius:4},
+      {label:'TC', data: METHODS.map(m=>DATA.methods[m].tc),
+       backgroundColor:'#f8514999',borderColor:'#f85149',borderWidth:1,borderRadius:4},
+      {label:'Net P&L', data: METHODS.map(m=>DATA.methods[m].net),
+       backgroundColor:'#3fb95099',borderColor:'#3fb950',borderWidth:1,borderRadius:4},
+    ]
+  };
+  new Chart(ctx, {
+    type: 'bar',
+    data: d,
+    options: {
+      responsive: true,
+      plugins: {legend:{labels:{color:'#8b949e',boxWidth:12}},
+                tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fmt(ctx.parsed.y)}}},
+      scales: {
+        x:{ticks:{color:'#8b949e'},grid:{color:'#21262d'}},
+        y:{ticks:{color:'#8b949e',callback:v=>fmt(v)},grid:{color:'#21262d'}}
+      }
+    }
+  });
+})();
+
+// ─── Stress Panel ─────────────────────────────────────────────────────────
+(function(){
+  const maxStress = 45000;
+  const rows = DATA.stress_ccy.map(s => {
+    const pct = v => Math.round(Math.abs(v)/maxStress*100);
+    return `
+    <div style="margin-bottom:12px">
+      <div style="font-weight:600;margin-bottom:4px">${s.ccy}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;font-size:12px">
+        <span style="width:70px;color:var(--muted)">+10% shock</span>
+        <div style="flex:1;background:#21262d;border-radius:3px;height:12px">
+          <div class="stress-bar" style="width:${pct(s.up)}%;background:#f85149"></div>
+        </div>
+        <span class="neg" style="width:65px;text-align:right">${fmt(s.up)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px">
+        <span style="width:70px;color:var(--muted)">-10% shock</span>
+        <div style="flex:1;background:#21262d;border-radius:3px;height:12px">
+          <div class="stress-bar" style="width:${pct(s.dn)}%;background:#d29922"></div>
+        </div>
+        <span class="neg" style="width:65px;text-align:right">${fmt(s.dn)}</span>
+      </div>
+    </div>`;
+  });
+  document.getElementById('stressPanel').innerHTML = rows.join('');
+})();
+
+// ─── Year Heat Map ────────────────────────────────────────────────────────
+(function(){
+  const years = Object.keys(DATA.methods.rank.annual);
+  const maxVal = Math.max(...METHODS.flatMap(m => years.map(y => Math.abs(DATA.methods[m].annual[y]||0))));
+  let html = `<div style="display:grid;grid-template-columns:120px repeat(${years.length},1fr);gap:4px;font-size:12px">`;
+  // Header
+  html += `<div></div>` + years.map(y=>`<div style="text-align:center;color:var(--muted);font-weight:600;padding:4px">${y}</div>`).join('');
+  // Rows
+  for (const m of METHODS) {
+    html += `<div style="display:flex;align-items:center;gap:6px;font-weight:600">
+      <span class="method-dot" style="background:${DATA.methods[m].color}"></span>${MLABELS[m]}</div>`;
+    for (const y of years) {
+      const v = DATA.methods[m].annual[y] || 0;
+      const intensity = Math.abs(v)/maxVal;
+      const bg = v >= 0
+        ? `rgba(63,185,80,${0.15 + intensity*0.55})`
+        : `rgba(248,81,73,${0.15 + intensity*0.55})`;
+      html += `<div class="yr-cell" style="background:${bg};color:var(--text)">${fmt(v)}</div>`;
+    }
+  }
+  html += '</div>';
+  document.getElementById('heatmap').innerHTML = html;
+})();
+</script>
+</body>
+</html>

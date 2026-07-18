@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloomberg data ingestion — FX Options SABR</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#1a1a1a;background:#f8f7f5;min-height:100vh}
+nav{background:#1a1a1a;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px}
+nav a{color:#ccc;text-decoration:none}nav a:hover{color:#fff}
+nav .sep{color:#555}
+.container{max-width:900px;margin:0 auto;padding:32px 24px}
+.front{background:#fff;border:1px solid #e5e3df;border-radius:10px;padding:18px 24px;margin-bottom:28px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.front-label{color:#888;font-weight:500;white-space:nowrap}
+.front-value{color:#333}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#e8f0fe;color:#1a56db;margin-right:4px;margin-bottom:2px}
+.badge.tag{background:#f0fdf4;color:#166534}
+h1{font-size:26px;font-weight:600;margin-bottom:20px;color:#111}
+h2{font-size:19px;font-weight:600;margin:28px 0 12px;color:#111;padding-bottom:6px;border-bottom:1px solid #e5e3df}
+h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:#333}
+p{margin-bottom:12px}
+ul,ol{margin:8px 0 12px 24px}li{margin-bottom:4px}
+pre{background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0;font-size:13px;line-height:1.5}
+code{font-family:'SF Mono',Consolas,monospace}
+p code,li code,td code{background:#f3f2ef;padding:1px 6px;border-radius:4px;font-size:13px;color:#c7254e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f3f2ef;padding:8px 12px;text-align:left;font-weight:600;border-bottom:2px solid #ddd;color:#333}
+td{padding:8px 12px;border-bottom:1px solid #eee}tr:hover td{background:#fafafa}
+a{color:#1a56db}a:hover{text-decoration:underline}
+.timestamp{font-size:12px;color:#aaa;margin-top:24px;text-align:right}
+</style></head>
+<body>
+<nav><span style="font-weight:600;color:#fff">FX Options SABR</span><span class="sep">|</span><a href="../index.html">Index</a><span class="sep">›</span><span>pipeline</span><span class="sep">›</span>data_ingestion</nav>
+<div class="container">
+<h1>Bloomberg data ingestion</h1>
+<div class="front"><div class="front-label">Type</div><div class="front-value"><span class="badge" style="background:#05966922;color:#059669">Pipeline Step</span></div><div class="front-label">Description</div><div class="front-value">Incremental Bloomberg BGN data fetch for FX spots, forward points (1M–6M), and vol surface quotes (ATM, 10Δ/25Δ RR/BF). Saves to CSV files and fx.db SQLite tables fwds and vols.</div><div class="front-label">Resource</div><div class="front-value"><code>file://C:/prod/fx/get_data.py</code></div><div class="front-label">Tags</div><div class="front-value"><span class="badge tag">bloomberg</span><span class="badge tag">data</span><span class="badge tag">ingestion</span><span class="badge tag">fx</span><span class="badge tag">sqlite</span><span class="badge tag">pipeline</span></div><div class="front-label">Updated</div><div class="front-value">2026-06-27</div></div>
+<h2>Script</h2>
+<p><code>get_data.py</code> — incremental fetcher. Only processes dates not already present in the database.</p>
+<h2>Bloomberg tickers</h2>
+<h3>Spots</h3>
+<table>
+<thead>
+<tr>
+<th>Currency</th>
+<th>BGN ticker</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EURUSD</td>
+<td>EURUSD BGN Curncy</td>
+</tr>
+<tr>
+<td>AUDUSD</td>
+<td>AUDUSD BGN Curncy</td>
+</tr>
+<tr>
+<td>GBPUSD</td>
+<td>GBPUSD BGN Curncy</td>
+</tr>
+<tr>
+<td>USDJPY</td>
+<td>USDJPY BGN Curncy</td>
+</tr>
+<tr>
+<td>USDCAD</td>
+<td>USDCAD BGN Curncy</td>
+</tr>
+</tbody>
+</table>
+<h3>Forward points (1M–6M)</h3>
+<p>Pattern: <code>{CCY}{TENOR}F BGN Curncy</code>  (e.g. <code>EURUSD1MF BGN Curncy</code>)</p>
+<h3>Vol surface</h3>
+<table>
+<thead>
+<tr>
+<th>Ticker pattern</th>
+<th>Quote type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{CCY}{TENOR}V BGN Curncy</code></td>
+<td>ATM vol</td>
+</tr>
+<tr>
+<td><code>{CCY}{TENOR}RR BGN Curncy</code></td>
+<td>25Δ risk reversal</td>
+</tr>
+<tr>
+<td><code>{CCY}{TENOR}BF BGN Curncy</code></td>
+<td>25Δ butterfly</td>
+</tr>
+<tr>
+<td><code>{CCY}{TENOR}RR10 BGN Curncy</code></td>
+<td>10Δ risk reversal</td>
+</tr>
+<tr>
+<td><code>{CCY}{TENOR}BF10 BGN Curncy</code></td>
+<td>10Δ butterfly</td>
+</tr>
+</tbody>
+</table>
+<p>Tenors: 1M, 2M, 3M, 4M, 6M.</p>
+<h2>Output tables</h2>
+<h3><code>fwds</code> table</h3>
+<pre><code class="language-sql">CREATE TABLE fwds (
+    date     TEXT,
+    ticker   TEXT,
+    fwd      REAL,
+    currency TEXT,
+    term     REAL
+);
+</code></pre>
+<h3><code>vols</code> table</h3>
+<pre><code class="language-sql">CREATE TABLE vols (
+    date     TEXT,
+    currency TEXT,
+    tenor    TEXT,
+    term     REAL,
+    atm      REAL,
+    rr25     REAL,
+    bf25     REAL,
+    rr10     REAL,
+    bf10     REAL
+);
+</code></pre>
+<h2>Configuration</h2>
+<p>Paths and universe defined in <code>config.py</code>:</p>
+<pre><code class="language-python">db_path       = r&quot;s:\mcgls\prod\database\fx.db&quot;
+fwd_directory = r&quot;s:\mcgls\prod\data\fwd\\&quot;
+vol_directory = r&quot;s:\mcgls\prod\data\vol\\&quot;
+spots         = ['EURUSD','AUDUSD','GBPUSD','USDJPY','USDCAD']
+fwd_tenors    = ['1M','2M','3M','4M','6M']
+start_date    = datetime(2018, 1, 1)
+end_date      = datetime(2025, 12, 31)
+</code></pre>
+<h2>SOFR rates</h2>
+<p><code>get_sofr_rates()</code> in <code>utilities.py</code> fetches SOFR curve from <code>sofr_rates.db</code> for use as the domestic discount rate in Black-76. Falls back to a flat 4% curve if unavailable.</p>
+<p class="timestamp">Generated 2026-06-27 · OKF v0.1</p>
+</div>
+</body></html>

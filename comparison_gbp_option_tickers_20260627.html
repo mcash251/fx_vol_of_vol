@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloomberg vs SABR — gbp_option_tickers.csv — 2026-06-27</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+     background:#f8f7f5;color:#1a1a1a;font-size:14px;line-height:1.5}
+header{background:#1a1a1a;color:#fff;padding:14px 28px;display:flex;
+        justify-content:space-between;align-items:center}
+header h1{font-size:17px;font-weight:600}
+header .meta{font-size:12px;color:#aaa}
+.main{max-width:1100px;margin:0 auto;padding:24px}
+.kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid #e5e3df;border-radius:8px;padding:11px 14px}
+.kpi .label{font-size:10px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.kpi .value{font-size:20px;font-weight:600;margin-top:3px}
+.kpi .sub{font-size:10px;color:#aaa;margin-top:1px}
+.panel{background:#fff;border:1px solid #e5e3df;border-radius:8px;padding:16px 20px;margin-bottom:16px}
+.panel h2{font-size:14px;font-weight:600;color:#111;margin-bottom:12px;
+           padding-bottom:8px;border-bottom:1px solid #eee}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f3f2ef;padding:7px 8px;text-align:left;font-weight:600;color:#555;
+    border-bottom:1px solid #ddd;font-size:11px;text-transform:uppercase}
+td{padding:6px 8px;border-bottom:1px solid #f0f0f0}
+tr:hover td{background:#fafafa}
+.chart-wrap{position:relative;height:260px}
+code{background:#f3f2ef;padding:1px 5px;border-radius:3px;font-size:12px}
+.note{font-size:11px;color:#aaa;margin-top:8px;font-style:italic}
+footer{text-align:center;font-size:11px;color:#aaa;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bloomberg vs SABR/Black-76 — gbp_option_tickers.csv</h1>
+  <div class="meta">Valuation date: <strong style="color:#fff">2026-06-27</strong>
+    &nbsp;|&nbsp; 8 options compared</div>
+</header>
+
+<div class="main">
+<div style="background:#fffbf0;border:1px solid #f59e0b;border-radius:8px;padding:10px 16px;margin-bottom:18px;font-size:13px;color:#92400e"><strong>Demo mode:</strong> Bloomberg prices are simulated (our SABR price + realistic noise). Connect Bloomberg Terminal and remove <code>--demo</code> for live data.</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="label">Live options</div>
+    <div class="value">8</div>
+    <div class="sub">of 8 total</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Mean error</div>
+    <div class="value" style="color:#991b1b">-0.0282%</div>
+    <div class="sub">our − Bloomberg</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Error std dev</div>
+    <div class="value">0.0394%</div>
+    <div class="sub">of notional</div>
+  </div>
+  <div class="kpi">
+    <div class="label">RMSE</div>
+    <div class="value">0.0464%</div>
+    <div class="sub">root mean sq error</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Within 2bp</div>
+    <div class="value">50.0%</div>
+    <div class="sub">options matching</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Max |error|</div>
+    <div class="value">0.0969%</div>
+    <div class="sub">worst single option</div>
+  </div>
+</div>
+
+<div class="two-col">
+<div class="panel">
+  <h2>Scatter — our price vs Bloomberg price (% notional)</h2>
+  <div class="chart-wrap"><canvas id="scatterChart"></canvas></div>
+  <p class="note">Points on the diagonal = perfect match. Colour = currency.</p>
+</div>
+<div class="panel">
+  <h2>Error distribution — our minus Bloomberg (% notional)</h2>
+  <div class="chart-wrap"><canvas id="histChart"></canvas></div>
+  <p class="note">Green = we price higher; red = we price lower than Bloomberg.</p>
+</div>
+</div>
+
+<div class="panel">
+  <h2>Per-currency summary</h2>
+  <table>
+    <thead><tr>
+      <th>Currency</th><th>Options</th><th>Mean error %</th>
+      <th>Std dev %</th><th>RMSE %</th><th>Max |error| %</th><th>Within 2bp</th>
+    </tr></thead>
+    <tbody><tr><td><strong style='color:#7c3aed'>GBPUSD</strong></td><td>8</td><td style='color:#991b1b'>-0.02820%</td><td>0.03944%</td><td>0.04644%</td><td>0.09687%</td><td>50.0%</td></tr></tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>Largest differences — top 20 by error</h2>
+  <table>
+    <thead><tr>
+      <th>Security</th><th>Our price %</th><th>BBG price %</th>
+      <th>Diff %</th><th>Diff $</th><th>Our SABR vol</th>
+    </tr></thead>
+    <tbody><tr><td style='font-size:12px'>BOP0023363G</td><td>2.40614%</td><td>2.39590%</td><td style='color:#166534;font-weight:600'>+0.01024%</td><td style='color:#166534'>$+102.4</td><td>0.0722</td></tr><tr><td style='font-size:12px'>BOP0023364V</td><td>3.77798%</td><td>3.76861%</td><td style='color:#166534;font-weight:600'>+0.00937%</td><td style='color:#166534'>$+93.8</td><td>0.0720</td></tr><tr><td style='font-size:12px'>BOP00233647</td><td>0.33198%</td><td>0.33059%</td><td style='color:#166534;font-weight:600'>+0.00139%</td><td style='color:#166534'>$+13.9</td><td>0.0722</td></tr><tr><td style='font-size:12px'>BOP00233624</td><td>0.66164%</td><td>0.67075%</td><td style='color:#991b1b;font-weight:600'>-0.00911%</td><td style='color:#991b1b'>$-91.1</td><td>0.0731</td></tr><tr><td style='font-size:12px'>BOP0023364K</td><td>2.05012%</td><td>2.07399%</td><td style='color:#991b1b;font-weight:600'>-0.02388%</td><td style='color:#991b1b'>$-238.8</td><td>0.0722</td></tr><tr><td style='font-size:12px'>BOP0023365P</td><td>5.40579%</td><td>5.45410%</td><td style='color:#991b1b;font-weight:600'>-0.04831%</td><td style='color:#991b1b'>$-483.1</td><td>0.0729</td></tr><tr><td style='font-size:12px'>BOP0023362P</td><td>2.41086%</td><td>2.47930%</td><td style='color:#991b1b;font-weight:600'>-0.06844%</td><td style='color:#991b1b'>$-684.4</td><td>0.0723</td></tr><tr><td style='font-size:12px'>BOP0023364C</td><td>3.53445%</td><td>3.63132%</td><td style='color:#991b1b;font-weight:600'>-0.09687%</td><td style='color:#991b1b'>$-968.7</td><td>0.0721</td></tr></tbody>
+  </table>
+  <p class="note">Common causes: SABR interpolation at non-standard tenors,
+  different holiday calendars, Bloomberg settlement conventions,
+  stale SABR calibration.</p>
+</div>
+
+<div class="panel" style="background:#eff6ff;border-color:#bfdbfe">
+  <h2 style="color:#1e40af">Methodology</h2>
+  <p style="color:#1e3a8a;font-size:13px;line-height:1.8">
+    <strong>Our model:</strong> SABR (beta=1, log-normal) calibrated to ATM +
+    10Δ/25Δ RR/BF quotes per date×currency×tenor via L-BFGS-B.
+    Vols linearly interpolated in time. Black-76 with SOFR discounting, $1M notional.
+    Premium quoted as % of notional.<br>
+    <strong>Bloomberg:</strong> OVML pricer with BGN composite vol surface,
+    act/365 FX day-count, FX-adjusted delta conventions.<br>
+    <strong>Expected range:</strong> 1–5 bp ATM; up to 20 bp deep OTM wings.
+  </p>
+</div>
+</div>
+<footer>FX Options SABR System &nbsp;|&nbsp; gbp_option_tickers.csv &nbsp;|&nbsp; 2026-06-27</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+var SCATTER=[{"x": 5.4541, "y": 5.40579, "c": "GBPUSD", "t": "call", "s": 1.2181, "e": "07/27/2026"}, {"x": 3.76861, "y": 3.77798, "c": "GBPUSD", "t": "put", "s": 1.3076, "e": "08/17/2026"}, {"x": 2.07399, "y": 2.05012, "c": "GBPUSD", "t": "call", "s": 1.2642, "e": "09/07/2026"}, {"x": 3.63132, "y": 3.53445, "c": "GBPUSD", "t": "put", "s": 1.3004, "e": "09/29/2026"}, {"x": 0.33059, "y": 0.33198, "c": "GBPUSD", "t": "call", "s": 1.3328, "e": "10/20/2026"}, {"x": 2.3959, "y": 2.40614, "c": "GBPUSD", "t": "put", "s": 1.2769, "e": "11/11/2026"}, {"x": 2.4793, "y": 2.41086, "c": "GBPUSD", "t": "call", "s": 1.2721, "e": "12/02/2026"}, {"x": 0.67075, "y": 0.66164, "c": "GBPUSD", "t": "put", "s": 1.2176, "e": "12/24/2026"}];
+var CCY_COLORS={"EURUSD": "#166534", "AUDUSD": "#0369a1", "GBPUSD": "#7c3aed", "USDJPY": "#d97706", "USDCAD": "#991b1b"};
+var HIST_LABELS=[-0.09553, -0.09286, -0.09018, -0.0875, -0.08482, -0.08214, -0.07947, -0.07679, -0.07411, -0.07143, -0.06876, -0.06608, -0.0634, -0.06072, -0.05805, -0.05537, -0.05269, -0.05001, -0.04733, -0.04466, -0.04198, -0.0393, -0.03662, -0.03395, -0.03127, -0.02859, -0.02591, -0.02324, -0.02056, -0.01788, -0.0152, -0.01252, -0.00985, -0.00717, -0.00449, -0.00181, 0.00086, 0.00354, 0.00622, 0.0089];
+var HIST_DATA=[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2];
+var HIST_COLORS=["rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)"];
+
+var byColor={};
+SCATTER.forEach(function(p){
+  var c=CCY_COLORS[p.c]||'#888';
+  if(!byColor[p.c]) byColor[p.c]={label:p.c,data:[],
+    backgroundColor:c+'99',pointRadius:4,pointHoverRadius:6};
+  byColor[p.c].data.push({x:p.x,y:p.y,label:p.c+' '+p.e+' K='+p.s+' '+p.t});
+});
+var allX=SCATTER.map(function(p){return p.x;});
+var minV=Math.min.apply(null,allX),maxV=Math.max.apply(null,allX);
+var diagDs={label:'Perfect match',data:[{x:minV,y:minV},{x:maxV,y:maxV}],
+  type:'line',borderColor:'rgba(0,0,0,.25)',borderWidth:1.5,
+  borderDash:[4,4],pointRadius:0,fill:false,order:0};
+
+new Chart(document.getElementById('scatterChart'),{
+  type:'scatter',
+  data:{datasets:[diagDs].concat(Object.values(byColor))},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},
+             tooltip:{callbacks:{label:function(ctx){
+               var p=ctx.raw;
+               return p.label?p.label+' BBG:'+p.x.toFixed(4)+'% Ours:'+p.y.toFixed(4)+'%':null;
+             }}}},
+    scales:{
+      x:{title:{display:true,text:'Bloomberg premium (%)',font:{size:11}},
+         ticks:{color:'#888'},grid:{color:'rgba(0,0,0,.05)'}},
+      y:{title:{display:true,text:'Our premium (%)',font:{size:11}},
+         ticks:{color:'#888'},grid:{color:'rgba(0,0,0,.05)'}}
+    }}
+});
+
+new Chart(document.getElementById('histChart'),{
+  type:'bar',
+  data:{labels:HIST_LABELS,datasets:[{
+    label:'Count',data:HIST_DATA,backgroundColor:HIST_COLORS,
+    borderWidth:0,categoryPercentage:1.0,barPercentage:1.0}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+             tooltip:{callbacks:{
+               title:function(items){return 'Error: '+items[0].label+'%';},
+               label:function(i){return i.raw+' options';}}}},
+    scales:{
+      x:{ticks:{maxTicksLimit:8,color:'#888'},grid:{display:false},
+         title:{display:true,text:'Our price minus Bloomberg (%)',font:{size:11}}},
+      y:{ticks:{color:'#888'},grid:{color:'rgba(0,0,0,.05)'},
+         title:{display:true,text:'Count',font:{size:11}}}
+    }}
+});
+</script>
+</body></html>

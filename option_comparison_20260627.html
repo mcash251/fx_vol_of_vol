@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloomberg vs SABR Comparison — 2026-06-27</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+     background:#f8f7f5;color:#1a1a1a;font-size:14px;line-height:1.5}
+header{background:#1a1a1a;color:#fff;padding:14px 28px;display:flex;
+        justify-content:space-between;align-items:center}
+header h1{font-size:17px;font-weight:600}
+header .meta{font-size:12px;color:#aaa}
+.main{max-width:1100px;margin:0 auto;padding:24px}
+.kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid #e5e3df;border-radius:8px;padding:11px 14px}
+.kpi .label{font-size:10px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.kpi .value{font-size:20px;font-weight:600;margin-top:3px}
+.kpi .sub{font-size:10px;color:#aaa;margin-top:1px}
+.panel{background:#fff;border:1px solid #e5e3df;border-radius:8px;padding:16px 20px;margin-bottom:16px}
+.panel h2{font-size:14px;font-weight:600;color:#111;margin-bottom:12px;
+           padding-bottom:8px;border-bottom:1px solid #eee}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f3f2ef;padding:7px 8px;text-align:left;font-weight:600;color:#555;
+    border-bottom:1px solid #ddd;font-size:11px;text-transform:uppercase}
+td{padding:6px 8px;border-bottom:1px solid #f0f0f0}
+tr:hover td{background:#fafafa}
+.chart-wrap{position:relative;height:260px}
+.chart-wrap-sm{position:relative;height:200px}
+code{background:#f3f2ef;padding:1px 5px;border-radius:3px;font-size:12px}
+.note{font-size:11px;color:#aaa;margin-top:8px;font-style:italic}
+footer{text-align:center;font-size:11px;color:#aaa;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bloomberg vs SABR/Black-76 — Option Price Comparison</h1>
+  <div class="meta">Valuation date: <strong style="color:#fff">2026-06-27</strong>
+    &nbsp;|&nbsp; 200 live options compared</div>
+</header>
+
+<div class="main">
+<div style="background:#fffbf0;border:1px solid #f59e0b;border-radius:8px;padding:10px 16px;margin-bottom:18px;font-size:13px;color:#92400e"><strong>Demo mode:</strong> Bloomberg prices are simulated (our SABR price + realistic noise). Connect Bloomberg Terminal and remove <code>--demo</code> for live data.</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="label">Live options</div>
+    <div class="value">200</div>
+    <div class="sub">of 200 not expired</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Mean error</div>
+    <div class="value" style="color:#166534">+0.0903%</div>
+    <div class="sub">our - Bloomberg</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Error std dev</div>
+    <div class="value">3.2674%</div>
+    <div class="sub">of notional</div>
+  </div>
+  <div class="kpi">
+    <div class="label">RMSE</div>
+    <div class="value">3.2605%</div>
+    <div class="sub">root mean sq error</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Within 2bp</div>
+    <div class="value">71.5%</div>
+    <div class="sub">options matching</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Max |error|</div>
+    <div class="value">34.7481%</div>
+    <div class="sub">worst single option</div>
+  </div>
+</div>
+
+<div class="two-col">
+<div class="panel">
+  <h2>Scatter — our price vs Bloomberg price (% notional)</h2>
+  <div class="chart-wrap">
+    <canvas id="scatterChart" role="img"
+      aria-label="Scatter plot of our computed option premium vs Bloomberg premium in percent of notional">
+      Our prices vs Bloomberg prices across 200 live options.
+    </canvas>
+  </div>
+  <p class="note">Points on the diagonal = perfect match. Colour = currency.</p>
+</div>
+
+<div class="panel">
+  <h2>Error distribution — our minus Bloomberg (% notional)</h2>
+  <div class="chart-wrap">
+    <canvas id="histChart" role="img"
+      aria-label="Histogram of pricing errors, our price minus Bloomberg price">
+      Error distribution centred near zero.
+    </canvas>
+  </div>
+  <p class="note">Green = we are higher, red = we are lower than Bloomberg.</p>
+</div>
+</div>
+
+<div class="panel">
+  <h2>Per-currency summary</h2>
+  <table>
+    <thead><tr>
+      <th>Currency</th><th>Options</th><th>Mean error %</th>
+      <th>Std dev %</th><th>RMSE %</th><th>Max |error| %</th><th>Within 2bp</th>
+    </tr></thead>
+    <tbody>
+      <tr><td><strong style="color:#0369a1">AUDUSD</strong></td><td>40</td><td style="color:#991b1b">-0.00291%</td><td>0.01766%</td><td>0.01768%</td><td>0.07974%</td><td>90.0%</td></tr><tr><td><strong style="color:#166534">EURUSD</strong></td><td>40</td><td style="color:#991b1b">-0.09995%</td><td>0.68164%</td><td>0.68044%</td><td>4.28811%</td><td>57.5%</td></tr><tr><td><strong style="color:#7c3aed">GBPUSD</strong></td><td>40</td><td style="color:#991b1b">-0.02817%</td><td>0.16560%</td><td>0.16592%</td><td>1.04630%</td><td>87.5%</td></tr><tr><td><strong style="color:#991b1b">USDCAD</strong></td><td>40</td><td style="color:#166534">+0.00433%</td><td>0.03038%</td><td>0.03030%</td><td>0.10005%</td><td>77.5%</td></tr><tr><td><strong style="color:#d97706">USDJPY</strong></td><td>40</td><td style="color:#166534">+0.57844%</td><td>7.32599%</td><td>7.25692%</td><td>34.74810%</td><td>45.0%</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>Largest differences — top 20 by |error|</h2>
+  <table>
+    <thead><tr>
+      <th>Security</th><th>Our price %</th><th>BBG price %</th>
+      <th>Diff %</th><th>Diff $</th><th>Our vol</th>
+    </tr></thead>
+    <tbody><tr><td style='font-size:12px'>USDJPY 10/30/2026 156.79241 C Curncy</td><td>56.28265%</td><td>31.75886%</td><td style='color:#166534;font-weight:600'>+24.52379%</td><td style='color:#166534'>$+245,237.9</td><td>0.0790</td></tr><tr><td style='font-size:12px'>USDJPY 06/30/2026 152.9642 P Curncy</td><td>343.80266%</td><td>332.70612%</td><td style='color:#166534;font-weight:600'>+11.09654%</td><td style='color:#166534'>$+110,965.4</td><td>0.0788</td></tr><tr><td style='font-size:12px'>USDJPY 09/30/2026 155.41361 P Curncy</td><td>631.29138%</td><td>621.81128%</td><td style='color:#166534;font-weight:600'>+9.48010%</td><td style='color:#166534'>$+94,801.0</td><td>0.0789</td></tr><tr><td style='font-size:12px'>USDJPY 10/30/2026 156.79241 P Curncy</td><td>762.92455%</td><td>756.45285%</td><td style='color:#166534;font-weight:600'>+6.47170%</td><td style='color:#166534'>$+64,717.0</td><td>0.0790</td></tr><tr><td style='font-size:12px'>USDJPY 09/30/2026 147.99095 P Curncy</td><td>168.02466%</td><td>164.15631%</td><td style='color:#166534;font-weight:600'>+3.86836%</td><td style='color:#166534'>$+38,683.6</td><td>0.0797</td></tr><tr><td style='font-size:12px'>USDJPY 10/30/2026 149.56249 P Curncy</td><td>270.88092%</td><td>267.10404%</td><td style='color:#166534;font-weight:600'>+3.77688%</td><td style='color:#166534'>$+37,768.8</td><td>0.0795</td></tr><tr><td style='font-size:12px'>USDJPY 09/30/2026 162.51611 C Curncy</td><td>4.64063%</td><td>3.00894%</td><td style='color:#166534;font-weight:600'>+1.63170%</td><td style='color:#166534'>$+16,317.0</td><td>0.0794</td></tr><tr><td style='font-size:12px'>USDJPY 08/31/2026 153.66291 C Curncy</td><td>58.65089%</td><td>57.15679%</td><td style='color:#166534;font-weight:600'>+1.49410%</td><td style='color:#166534'>$+14,941.0</td><td>0.0789</td></tr><tr><td style='font-size:12px'>USDJPY 10/30/2026 137.85692 P Curncy</td><td>13.14876%</td><td>12.65594%</td><td style='color:#166534;font-weight:600'>+0.49283%</td><td style='color:#166534'>$+4,928.3</td><td>0.0831</td></tr><tr><td style='font-size:12px'>USDJPY 10/30/2026 141.86091 P Curncy</td><td>45.56074%</td><td>45.11115%</td><td style='color:#166534;font-weight:600'>+0.44959%</td><td style='color:#166534'>$+4,495.9</td><td>0.0815</td></tr><tr><td style='font-size:12px'>USDJPY 07/31/2026 154.81331 C Curncy</td><td>12.09463%</td><td>11.79205%</td><td style='color:#166534;font-weight:600'>+0.30258%</td><td style='color:#166534'>$+3,025.8</td><td>0.0788</td></tr><tr><td style='font-size:12px'>EURUSD 10/30/2026 1.16877 P Curncy</td><td>8.20194%</td><td>7.92294%</td><td style='color:#166534;font-weight:600'>+0.27900%</td><td style='color:#166534'>$+2,790.0</td><td>0.0649</td></tr><tr><td style='font-size:12px'>USDCAD 06/30/2026 1.3885 P Curncy</td><td>2.82617%</td><td>2.72612%</td><td style='color:#166534;font-weight:600'>+0.10005%</td><td style='color:#166534'>$+1,000.5</td><td>0.0673</td></tr><tr><td style='font-size:12px'>EURUSD 06/30/2026 1.1715 P Curncy</td><td>8.62821%</td><td>8.54620%</td><td style='color:#166534;font-weight:600'>+0.08201%</td><td style='color:#166534'>$+820.1</td><td>0.0648</td></tr><tr><td style='font-size:12px'>EURUSD 07/31/2026 1.11755 P Curncy</td><td>3.28322%</td><td>3.20213%</td><td style='color:#166534;font-weight:600'>+0.08109%</td><td style='color:#166534'>$+810.9</td><td>0.0644</td></tr><tr><td style='font-size:12px'>EURUSD 07/31/2026 1.18228 P Curncy</td><td>9.66091%</td><td>9.58042%</td><td style='color:#166534;font-weight:600'>+0.08050%</td><td style='color:#166534'>$+805.0</td><td>0.0651</td></tr><tr><td style='font-size:12px'>USDCAD 08/31/2026 1.39769 C Curncy</td><td>0.35580%</td><td>0.28098%</td><td style='color:#166534;font-weight:600'>+0.07483%</td><td style='color:#166534'>$+748.3</td><td>0.0673</td></tr><tr><td style='font-size:12px'>USDCAD 09/30/2026 1.35839 P Curncy</td><td>1.73629%</td><td>1.66161%</td><td style='color:#166534;font-weight:600'>+0.07468%</td><td style='color:#166534'>$+746.8</td><td>0.0677</td></tr><tr><td style='font-size:12px'>EURUSD 09/30/2026 1.10382 P Curncy</td><td>2.50006%</td><td>2.42760%</td><td style='color:#166534;font-weight:600'>+0.07246%</td><td style='color:#166534'>$+724.6</td><td>0.0647</td></tr><tr><td style='font-size:12px'>USDJPY 08/31/2026 138.70231 P Curncy</td><td>2.71051%</td><td>2.64186%</td><td style='color:#166534;font-weight:600'>+0.06865%</td><td style='color:#166534'>$+686.5</td><td>0.0826</td></tr></tbody>
+  </table>
+  <p class="note">
+    Likely causes: SABR interpolation at non-standard tenors, different
+    holiday calendars, Bloomberg settlement conventions, or stale SABR calibration.
+  </p>
+</div>
+
+<div class="panel" style="background:#eff6ff;border-color:#bfdbfe">
+  <h2 style="color:#1e40af">Methodology notes</h2>
+  <p style="color:#1e3a8a;font-size:13px;line-height:1.8">
+    <strong>Our model:</strong> SABR (beta=1, log-normal backbone) calibrated to ATM + 10Δ/25Δ RR/BF quotes
+    per date × currency × tenor via L-BFGS-B. Vols interpolated linearly in time.
+    Pricing: Black-76 with forward as underlying, SOFR discounting, notional $1M.<br>
+    <strong>Bloomberg model:</strong> OVML pricer — uses BGN composite vol surface,
+    modified SABR or Vanna-Volga interpolation, act/365 FX day-count,
+    FX-adjusted delta conventions.<br>
+    <strong>Expected differences:</strong> 1–5 bp for ATM, up to 20 bp for deep OTM wings
+    due to vol smile interpolation method differences.
+  </p>
+</div>
+
+</div>
+<footer>FX Options SABR System &nbsp;|&nbsp; Bloomberg Comparison &nbsp;|&nbsp; 2026-06-27</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+var SCATTER = [{"x": 0.0, "y": 0.0, "c": "USDCAD", "t": "call", "s": 1.4699, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "USDCAD", "t": "put", "s": 1.3133, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "USDCAD", "t": "call", "s": 1.4517, "e": "06/30/2026"}, {"x": 3e-05, "y": 2e-05, "c": "USDCAD", "t": "put", "s": 1.3297, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "USDCAD", "t": "call", "s": 1.4218, "e": "06/30/2026"}, {"x": 0.2189, "y": 0.21692, "c": "USDCAD", "t": "put", "s": 1.3576, "e": "06/30/2026"}, {"x": 0.0001, "y": 8e-05, "c": "USDCAD", "t": "call", "s": 1.3885, "e": "06/30/2026"}, {"x": 2.72612, "y": 2.82617, "c": "USDCAD", "t": "put", "s": 1.3885, "e": "06/30/2026"}, {"x": 8e-05, "y": 0.0, "c": "USDJPY", "t": "call", "s": 171.1025, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "USDJPY", "t": "put", "s": 137.3598, "e": "06/30/2026"}, {"x": 3e-05, "y": 0.0, "c": "USDJPY", "t": "call", "s": 167.0018, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "USDJPY", "t": "put", "s": 140.7326, "e": "06/30/2026"}, {"x": 1e-05, "y": 0.0, "c": "USDJPY", "t": "call", "s": 160.3678, "e": "06/30/2026"}, {"x": 0.08904, "y": 0.0889, "c": "USDJPY", "t": "put", "s": 146.5544, "e": "06/30/2026"}, {"x": 0.02084, "y": 0.02132, "c": "USDJPY", "t": "call", "s": 152.9642, "e": "06/30/2026"}, {"x": 332.70612, "y": 343.80266, "c": "USDJPY", "t": "put", "s": 152.9642, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "GBPUSD", "t": "call", "s": 1.432, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "GBPUSD", "t": "put", "s": 1.2219, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "GBPUSD", "t": "call", "s": 1.4071, "e": "06/30/2026"}, {"x": 0.00014, "y": 0.00013, "c": "GBPUSD", "t": "put", "s": 1.2435, "e": "06/30/2026"}, {"x": 3e-05, "y": 0.0, "c": "GBPUSD", "t": "call", "s": 1.3665, "e": "06/30/2026"}, {"x": 1.06781, "y": 1.06262, "c": "GBPUSD", "t": "put", "s": 1.2804, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "GBPUSD", "t": "call", "s": 1.3212, "e": "06/30/2026"}, {"x": 5.11338, "y": 5.09662, "c": "GBPUSD", "t": "put", "s": 1.3212, "e": "06/30/2026"}, {"x": 5e-05, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.2572, "e": "06/30/2026"}, {"x": 0.88785, "y": 0.86946, "c": "EURUSD", "t": "put", "s": 1.0936, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.238, "e": "06/30/2026"}, {"x": 2.56311, "y": 2.54082, "c": "EURUSD", "t": "put", "s": 1.1106, "e": "06/30/2026"}, {"x": 1e-05, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.2065, "e": "06/30/2026"}, {"x": 5.47652, "y": 5.42958, "c": "EURUSD", "t": "put", "s": 1.1395, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.1715, "e": "06/30/2026"}, {"x": 8.5462, "y": 8.62821, "c": "EURUSD", "t": "put", "s": 1.1715, "e": "06/30/2026"}, {"x": 3e-05, "y": 0.0, "c": "AUDUSD", "t": "call", "s": 0.7252, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "AUDUSD", "t": "put", "s": 0.5927, "e": "06/30/2026"}, {"x": 1e-05, "y": 0.0, "c": "AUDUSD", "t": "call", "s": 0.7093, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "AUDUSD", "t": "put", "s": 0.6061, "e": "06/30/2026"}, {"x": 4e-05, "y": 0.0, "c": "AUDUSD", "t": "call", "s": 0.6833, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "AUDUSD", "t": "put", "s": 0.629, "e": "06/30/2026"}, {"x": 0.06733, "y": 0.06994, "c": "AUDUSD", "t": "call", "s": 0.6544, "e": "06/30/2026"}, {"x": 0.39675, "y": 0.399, "c": "AUDUSD", "t": "put", "s": 0.6544, "e": "06/30/2026"}, {"x": 0.0, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.28624, "e": "07/31/2026"}, {"x": 1.74877, "y": 1.77143, "c": "EURUSD", "t": "put", "s": 1.09981, "e": "07/31/2026"}, {"x": 3e-05, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.26265, "e": "07/31/2026"}, {"x": 3.20213, "y": 3.28322, "c": "EURUSD", "t": "put", "s": 1.11755, "e": "07/31/2026"}, {"x": 8e-05, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.21835, "e": "07/31/2026"}, {"x": 6.57296, "y": 6.47633, "c": "EURUSD", "t": "put", "s": 1.15027, "e": "07/31/2026"}, {"x": 0.0, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.18228, "e": "07/31/2026"}, {"x": 9.58041, "y": 9.66091, "c": "EURUSD", "t": "put", "s": 1.18228, "e": "07/31/2026"}, {"x": 0.0, "y": 0.0, "c": "AUDUSD", "t": "call", "s": 0.7434, "e": "07/31/2026"}, {"x": 5e-05, "y": 7e-05, "c": "AUDUSD", "t": "put", "s": 0.59437, "e": "07/31/2026"}, {"x": 0.0001, "y": 0.0, "c": "AUDUSD", "t": "call", "s": 0.72653, "e": "07/31/2026"}, {"x": 0.00258, "y": 0.00257, "c": "AUDUSD", "t": "put", "s": 0.6104, "e": "07/31/2026"}, {"x": 0.0013, "y": 0.00125, "c": "AUDUSD", "t": "call", "s": 0.6981, "e": "07/31/2026"}, {"x": 0.24998, "y": 0.25504, "c": "AUDUSD", "t": "put", "s": 0.64099, "e": "07/31/2026"}, {"x": 0.09945, "y": 0.10015, "c": "AUDUSD", "t": "call", "s": 0.66995, "e": "07/31/2026"}, {"x": 1.96856, "y": 1.97398, "c": "AUDUSD", "t": "put", "s": 0.66995, "e": "07/31/2026"}, {"x": 0.00027, "y": 0.00034, "c": "USDCAD", "t": "call", "s": 1.45681, "e": "07/31/2026"}, {"x": 0.00116, "y": 0.00119, "c": "USDCAD", "t": "put", "s": 1.27698, "e": "07/31/2026"}, {"x": 0.0036, "y": 0.00379, "c": "USDCAD", "t": "call", "s": 1.43593, "e": "07/31/2026"}, {"x": 0.01013, "y": 0.01014, "c": "USDCAD", "t": "put", "s": 1.29585, "e": "07/31/2026"}, {"x": 0.11581, "y": 0.11666, "c": "USDCAD", "t": "call", "s": 1.39833, "e": "07/31/2026"}, {"x": 0.20989, "y": 0.21291, "c": "USDCAD", "t": "put", "s": 1.33106, "e": "07/31/2026"}, {"x": 0.91999, "y": 0.92018, "c": "USDCAD", "t": "call", "s": 1.3644, "e": "07/31/2026"}, {"x": 1.32761, "y": 1.33281, "c": "USDCAD", "t": "put", "s": 1.3644, "e": "07/31/2026"}, {"x": 0.0, "y": 0.0, "c": "USDJPY", "t": "call", "s": 172.97214, "e": "07/31/2026"}, {"x": 0.03294, "y": 0.03343, "c": "USDJPY", "t": "put", "s": 137.22358, "e": "07/31/2026"}, {"x": 7e-05, "y": 3e-05, "c": "USDJPY", "t": "call", "s": 168.79645, "e": "07/31/2026"}, {"x": 1.09534, "y": 1.06364, "c": "USDJPY", "t": "put", "s": 140.95095, "e": "07/31/2026"}, {"x": 0.06631, "y": 0.0662, "c": "USDJPY", "t": "call", "s": 161.58777, "e": "07/31/2026"}, {"x": 82.14315, "y": 80.69622, "c": "USDJPY", "t": "put", "s": 148.02021, "e": "07/31/2026"}, {"x": 11.79205, "y": 12.09463, "c": "USDJPY", "t": "call", "s": 154.81331, "e": "07/31/2026"}, {"x": 539.61739, "y": 538.08928, "c": "USDJPY", "t": "put", "s": 154.81331, "e": "07/31/2026"}, {"x": 0.00014, "y": 0.0, "c": "GBPUSD", "t": "call", "s": 1.46351, "e": "07/31/2026"}, {"x": 0.05894, "y": 0.0606, "c": "GBPUSD", "t": "put", "s": 1.22518, "e": "07/31/2026"}, {"x": 0.00014, "y": 0.0, "c": "GBPUSD", "t": "call", "s": 1.43684, "e": "07/31/2026"}, {"x": 0.41331, "y": 0.40465, "c": "GBPUSD", "t": "put", "s": 1.25113, "e": "07/31/2026"}, {"x": 0.0, "y": 2e-05, "c": "GBPUSD", "t": "call", "s": 1.39051, "e": "07/31/2026"}, {"x": 4.28668, "y": 3.24038, "c": "GBPUSD", "t": "put", "s": 1.3008, "e": "07/31/2026"}, {"x": 0.00349, "y": 0.00361, "c": "GBPUSD", "t": "call", "s": 1.34642, "e": "07/31/2026"}, {"x": 7.55838, "y": 7.58516, "c": "GBPUSD", "t": "put", "s": 1.34642, "e": "07/31/2026"}, {"x": 0.0, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.31869, "e": "08/31/2026"}, {"x": 1.82509, "y": 1.81936, "c": "EURUSD", "t": "put", "s": 1.09666, "e": "08/31/2026"}, {"x": 6e-05, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.28944, "e": "08/31/2026"}, {"x": 3.27952, "y": 3.33294, "c": "EURUSD", "t": "put", "s": 1.11674, "e": "08/31/2026"}, {"x": 1e-05, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.23423, "e": "08/31/2026"}, {"x": 6.82108, "y": 6.75584, "c": "EURUSD", "t": "put", "s": 1.15343, "e": "08/31/2026"}, {"x": 0.00037, "y": 0.00032, "c": "EURUSD", "t": "call", "s": 1.19046, "e": "08/31/2026"}, {"x": 14.69997, "y": 10.41186, "c": "EURUSD", "t": "put", "s": 1.19046, "e": "08/31/2026"}, {"x": 3e-05, "y": 0.0, "c": "AUDUSD", "t": "call", "s": 0.78312, "e": "08/31/2026"}, {"x": 0.02012, "y": 0.01983, "c": "AUDUSD", "t": "put", "s": 0.60792, "e": "08/31/2026"}, {"x": 1e-05, "y": 0.0, "c": "AUDUSD", "t": "call", "s": 0.76294, "e": "08/31/2026"}, {"x": 0.14416, "y": 0.14261, "c": "AUDUSD", "t": "put", "s": 0.62644, "e": "08/31/2026"}, {"x": 0.00035, "y": 0.00041, "c": "AUDUSD", "t": "call", "s": 0.72854, "e": "08/31/2026"}, {"x": 1.49137, "y": 1.54446, "c": "AUDUSD", "t": "put", "s": 0.66234, "e": "08/31/2026"}, {"x": 0.02376, "y": 0.02403, "c": "AUDUSD", "t": "call", "s": 0.69564, "e": "08/31/2026"}, {"x": 4.50409, "y": 4.42435, "c": "AUDUSD", "t": "put", "s": 0.69564, "e": "08/31/2026"}, {"x": 0.00702, "y": 0.00679, "c": "USDCAD", "t": "call", "s": 1.46361, "e": "08/31/2026"}, {"x": 0.00437, "y": 0.00432, "c": "USDCAD", "t": "put", "s": 1.25585, "e": "08/31/2026"}, {"x": 0.03458, "y": 0.03439, "c": "USDCAD", "t": "call", "s": 1.43987, "e": "08/31/2026"}, {"x": 0.02335, "y": 0.02322, "c": "USDCAD", "t": "put", "s": 1.27801, "e": "08/31/2026"}, {"x": 0.28098, "y": 0.3558, "c": "USDCAD", "t": "call", "s": 1.39769, "e": "08/31/2026"}, {"x": 0.2902, "y": 0.29094, "c": "USDCAD", "t": "put", "s": 1.31993, "e": "08/31/2026"}, {"x": 1.66281, "y": 1.61429, "c": "USDCAD", "t": "call", "s": 1.35889, "e": "08/31/2026"}, {"x": 1.43157, "y": 1.45633, "c": "USDCAD", "t": "put", "s": 1.35889, "e": "08/31/2026"}, {"x": 0.0036, "y": 0.00344, "c": "USDJPY", "t": "call", "s": 171.70565, "e": "08/31/2026"}, {"x": 0.23877, "y": 0.24017, "c": "USDJPY", "t": "put", "s": 134.69141, "e": "08/31/2026"}, {"x": 0.05582, "y": 0.05452, "c": "USDJPY", "t": "call", "s": 167.54977, "e": "08/31/2026"}, {"x": 2.64186, "y": 2.71051, "c": "USDJPY", "t": "put", "s": 138.70231, "e": "08/31/2026"}, {"x": 3.15508, "y": 3.12212, "c": "USDJPY", "t": "call", "s": 160.52474, "e": "08/31/2026"}, {"x": 115.45008, "y": 80.70198, "c": "USDJPY", "t": "put", "s": 146.45341, "e": "08/31/2026"}, {"x": 57.15679, "y": 58.65089, "c": "USDJPY", "t": "call", "s": 153.66291, "e": "08/31/2026"}, {"x": 467.70298, "y": 465.87039, "c": "USDJPY", "t": "put", "s": 153.66291, "e": "08/31/2026"}, {"x": 0.0, "y": 0.0, "c": "GBPUSD", "t": "call", "s": 1.50272, "e": "08/31/2026"}, {"x": 0.39768, "y": 0.4038, "c": "GBPUSD", "t": "put", "s": 1.23701, "e": "08/31/2026"}, {"x": 0.0, "y": 0.0, "c": "GBPUSD", "t": "call", "s": 1.47206, "e": "08/31/2026"}, {"x": 1.27238, "y": 1.27449, "c": "GBPUSD", "t": "put", "s": 1.26507, "e": "08/31/2026"}, {"x": 0.00018, "y": 0.0002, "c": "GBPUSD", "t": "call", "s": 1.41842, "e": "08/31/2026"}, {"x": 5.00428, "y": 4.9554, "c": "GBPUSD", "t": "put", "s": 1.31834, "e": "08/31/2026"}, {"x": 0.01004, "y": 0.00991, "c": "GBPUSD", "t": "call", "s": 1.36849, "e": "08/31/2026"}, {"x": 9.71395, "y": 9.72432, "c": "GBPUSD", "t": "put", "s": 1.36849, "e": "08/31/2026"}, {"x": 7e-05, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.29717, "e": "09/30/2026"}, {"x": 1.29964, "y": 1.29436, "c": "EURUSD", "t": "put", "s": 1.08303, "e": "09/30/2026"}, {"x": 0.0, "y": 0.0, "c": "EURUSD", "t": "call", "s": 1.2705, "e": "09/30/2026"}, {"x": 2.42761, "y": 2.50006, "c": "EURUSD", "t": "put", "s": 1.10382, "e": "09/30/2026"}, {"x": 0.00024, "y": 0.00026, "c": "EURUSD", "t": "call", "s": 1.2205, "e": "09/30/2026"}, {"x": 5.73725, "y": 5.77217, "c": "EURUSD", "t": "put", "s": 1.14314, "e": "09/30/2026"}, {"x": 0.00722, "y": 0.00715, "c": "EURUSD", "t": "call", "s": 1.18005, "e": "09/30/2026"}, {"x": 9.40891, "y": 9.33122, "c": "EURUSD", "t": "put", "s": 1.18005, "e": "09/30/2026"}, {"x": 2e-05, "y": 0.0, "c": "AUDUSD", "t": "call", "s": 0.7959, "e": "09/30/2026"}, {"x": 0.11811, "y": 0.11781, "c": "AUDUSD", "t": "put", "s": 0.61659, "e": "09/30/2026"}, {"x": 5e-05, "y": 2e-05, "c": "AUDUSD", "t": "call", "s": 0.77593, "e": "09/30/2026"}, {"x": 0.48295, "y": 0.46996, "c": "AUDUSD", "t": "put", "s": 0.63617, "e": "09/30/2026"}, {"x": 0.00082, "y": 0.00081, "c": "AUDUSD", "t": "call", "s": 0.7428, "e": "09/30/2026"}, {"x": 2.60712, "y": 2.57183, "c": "AUDUSD", "t": "put", "s": 0.67432, "e": "09/30/2026"}, {"x": 0.02112, "y": 0.02111, "c": "AUDUSD", "t": "call", "s": 0.7094, "e": "09/30/2026"}, {"x": 5.79091, "y": 5.75067, "c": "AUDUSD", "t": "put", "s": 0.7094, "e": "09/30/2026"}, {"x": 0.03859, "y": 0.03785, "c": "USDCAD", "t": "call", "s": 1.45959, "e": "09/30/2026"}, {"x": 0.03899, "y": 0.03982, "c": "USDCAD", "t": "put", "s": 1.26675, "e": "09/30/2026"}, {"x": 0.11588, "y": 0.11654, "c": "USDCAD", "t": "call", "s": 1.43669, "e": "09/30/2026"}, {"x": 0.11068, "y": 0.11226, "c": "USDCAD", "t": "put", "s": 1.2865, "e": "09/30/2026"}, {"x": 0.64393, "y": 0.63967, "c": "USDCAD", "t": "call", "s": 1.39507, "e": "09/30/2026"}, {"x": 0.56747, "y": 0.55516, "c": "USDCAD", "t": "put", "s": 1.32326, "e": "09/30/2026"}, {"x": 1.94385, "y": 1.96504, "c": "USDCAD", "t": "call", "s": 1.35839, "e": "09/30/2026"}, {"x": 1.66161, "y": 1.73629, "c": "USDCAD", "t": "put", "s": 1.35839, "e": "09/30/2026"}, {"x": 0.0226, "y": 0.02275, "c": "USDJPY", "t": "call", "s": 174.14621, "e": "09/30/2026"}, {"x": 2.70845, "y": 2.66468, "c": "USDJPY", "t": "put", "s": 135.92386, "e": "09/30/2026"}, {"x": 0.18904, "y": 0.18718, "c": "USDJPY", "t": "call", "s": 169.82762, "e": "09/30/2026"}, {"x": 14.93226, "y": 14.81801, "c": "USDJPY", "t": "put", "s": 140.04069, "e": "09/30/2026"}, {"x": 3.00894, "y": 4.64063, "c": "USDJPY", "t": "call", "s": 162.51611, "e": "09/30/2026"}, {"x": 164.15631, "y": 168.02466, "c": "USDJPY", "t": "put", "s": 147.99095, "e": "09/30/2026"}, {"x": 55.91543, "y": 55.40163, "c": "USDJPY", "t": "call", "s": 155.41361, "e": "09/30/2026"}, {"x": 621.81128, "y": 631.29138, "c": "USDJPY", "t": "put", "s": 155.41361, "e": "09/30/2026"}, {"x": 7e-05, "y": 8e-05, "c": "GBPUSD", "t": "call", "s": 1.47227, "e": "09/30/2026"}, {"x": 0.14927, "y": 0.14782, "c": "GBPUSD", "t": "put", "s": 1.20298, "e": "09/30/2026"}, {"x": 0.00059, "y": 0.00053, "c": "GBPUSD", "t": "call", "s": 1.44275, "e": "09/30/2026"}, {"x": 0.53237, "y": 0.53818, "c": "GBPUSD", "t": "put", "s": 1.23284, "e": "09/30/2026"}, {"x": 0.01111, "y": 0.01113, "c": "GBPUSD", "t": "call", "s": 1.39246, "e": "09/30/2026"}, {"x": 2.99232, "y": 3.00517, "c": "GBPUSD", "t": "put", "s": 1.29068, "e": "09/30/2026"}, {"x": 0.13973, "y": 0.13697, "c": "GBPUSD", "t": "call", "s": 1.34316, "e": "09/30/2026"}, {"x": 7.31578, "y": 7.29134, "c": "GBPUSD", "t": "put", "s": 1.34316, "e": "09/30/2026"}, {"x": 0.0, "y": 3e-05, "c": "EURUSD", "t": "call", "s": 1.27649, "e": "10/30/2026"}, {"x": 0.75568, "y": 0.73074, "c": "EURUSD", "t": "put", "s": 1.06267, "e": "10/30/2026"}, {"x": 0.00014, "y": 0.00017, "c": "EURUSD", "t": "call", "s": 1.25196, "e": "10/30/2026"}, {"x": 1.62389, "y": 1.60168, "c": "EURUSD", "t": "put", "s": 1.08538, "e": "10/30/2026"}, {"x": 0.00371, "y": 0.00378, "c": "EURUSD", "t": "call", "s": 1.20763, "e": "10/30/2026"}, {"x": 4.64258, "y": 4.61245, "c": "EURUSD", "t": "put", "s": 1.12948, "e": "10/30/2026"}, {"x": 0.04223, "y": 0.04194, "c": "EURUSD", "t": "call", "s": 1.16877, "e": "10/30/2026"}, {"x": 7.92294, "y": 8.20194, "c": "EURUSD", "t": "put", "s": 1.16877, "e": "10/30/2026"}, {"x": 0.00014, "y": 0.00016, "c": "AUDUSD", "t": "call", "s": 0.7789, "e": "10/30/2026"}, {"x": 0.04219, "y": 0.04118, "c": "AUDUSD", "t": "put", "s": 0.59615, "e": "10/30/2026"}, {"x": 0.00101, "y": 0.00094, "c": "AUDUSD", "t": "call", "s": 0.75886, "e": "10/30/2026"}, {"x": 0.18318, "y": 0.18686, "c": "AUDUSD", "t": "put", "s": 0.61638, "e": "10/30/2026"}, {"x": 0.01439, "y": 0.01434, "c": "AUDUSD", "t": "call", "s": 0.72584, "e": "10/30/2026"}, {"x": 1.46661, "y": 1.46435, "c": "AUDUSD", "t": "put", "s": 0.65618, "e": "10/30/2026"}, {"x": 0.15187, "y": 0.1509, "c": "AUDUSD", "t": "call", "s": 0.69226, "e": "10/30/2026"}, {"x": 4.17649, "y": 4.16212, "c": "AUDUSD", "t": "put", "s": 0.69226, "e": "10/30/2026"}, {"x": 0.04258, "y": 0.04224, "c": "USDCAD", "t": "call", "s": 1.47627, "e": "10/30/2026"}, {"x": 0.23156, "y": 0.22565, "c": "USDCAD", "t": "put", "s": 1.28929, "e": "10/30/2026"}, {"x": 0.10906, "y": 0.10795, "c": "USDCAD", "t": "call", "s": 1.45409, "e": "10/30/2026"}, {"x": 0.45186, "y": 0.46065, "c": "USDCAD", "t": "put", "s": 1.30847, "e": "10/30/2026"}, {"x": 0.48943, "y": 0.47776, "c": "USDCAD", "t": "call", "s": 1.41384, "e": "10/30/2026"}, {"x": 1.42376, "y": 1.38295, "c": "USDCAD", "t": "put", "s": 1.34405, "e": "10/30/2026"}, {"x": 1.45936, "y": 1.38101, "c": "USDCAD", "t": "call", "s": 1.37819, "e": "10/30/2026"}, {"x": 3.01506, "y": 3.07719, "c": "USDCAD", "t": "put", "s": 1.37819, "e": "10/30/2026"}, {"x": 0.05753, "y": 0.05727, "c": "USDJPY", "t": "call", "s": 176.79753, "e": "10/30/2026"}, {"x": 12.65594, "y": 13.14876, "c": "USDJPY", "t": "put", "s": 137.85692, "e": "10/30/2026"}, {"x": 0.35008, "y": 0.34662, "c": "USDJPY", "t": "call", "s": 172.18744, "e": "10/30/2026"}, {"x": 45.11115, "y": 45.56074, "c": "USDJPY", "t": "put", "s": 141.86091, "e": "10/30/2026"}, {"x": 6.6369, "y": 6.41479, "c": "USDJPY", "t": "call", "s": 164.0801, "e": "10/30/2026"}, {"x": 267.10404, "y": 270.88092, "c": "USDJPY", "t": "put", "s": 149.56249, "e": "10/30/2026"}, {"x": 31.75886, "y": 56.28265, "c": "USDJPY", "t": "call", "s": 156.79241, "e": "10/30/2026"}, {"x": 756.45285, "y": 762.92455, "c": "USDJPY", "t": "put", "s": 156.79241, "e": "10/30/2026"}, {"x": 0.00143, "y": 0.0014, "c": "GBPUSD", "t": "call", "s": 1.45757, "e": "10/30/2026"}, {"x": 0.10684, "y": 0.10537, "c": "GBPUSD", "t": "put", "s": 1.18219, "e": "10/30/2026"}, {"x": 0.00574, "y": 0.006, "c": "GBPUSD", "t": "call", "s": 1.42859, "e": "10/30/2026"}, {"x": 0.38165, "y": 0.38134, "c": "GBPUSD", "t": "put", "s": 1.21383, "e": "10/30/2026"}, {"x": 0.05435, "y": 0.05644, "c": "GBPUSD", "t": "call", "s": 1.37982, "e": "10/30/2026"}, {"x": 2.37406, "y": 2.38787, "c": "GBPUSD", "t": "put", "s": 1.27633, "e": "10/30/2026"}, {"x": 0.38623, "y": 0.37506, "c": "GBPUSD", "t": "call", "s": 1.33089, "e": "10/30/2026"}, {"x": 6.31473, "y": 6.2739, "c": "GBPUSD", "t": "put", "s": 1.33089, "e": "10/30/2026"}];
+var CCY_COLORS = {"EURUSD": "#166534", "AUDUSD": "#0369a1", "GBPUSD": "#7c3aed", "USDJPY": "#d97706", "USDCAD": "#991b1b"};
+var HIST_LABELS = [-34.0072, -32.5254, -31.0436, -29.56181, -28.08001, -26.59821, -25.11642, -23.63462, -22.15282, -20.67102, -19.18923, -17.70743, -16.22563, -14.74384, -13.26204, -11.78024, -10.29845, -8.81665, -7.33485, -5.85305, -4.37126, -2.88946, -1.40766, 0.07413, 1.55593, 3.03773, 4.51953, 6.00132, 7.48312, 8.96492, 10.44671, 11.92851, 13.41031, 14.8921, 16.3739, 17.8557, 19.3375, 20.81929, 22.30109, 23.78289];
+var HIST_DATA   = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 4, 186, 2, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+var HIST_COLORS = ["rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(220,38,38,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)", "rgba(22,101,52,.7)"];
+
+// Scatter chart
+var byColor = {};
+SCATTER.forEach(function(p){
+  var c = CCY_COLORS[p.c] || '#888';
+  if(!byColor[p.c]) byColor[p.c] = {label:p.c, data:[], backgroundColor:c+'99',
+                                      pointRadius:4, pointHoverRadius:6};
+  byColor[p.c].data.push({x:p.x, y:p.y, label:p.c+' '+p.e+' K='+p.s+' '+p.t});
+});
+var allX = SCATTER.map(function(p){return p.x;});
+var minV = Math.min.apply(null,allX), maxV = Math.max.apply(null,allX);
+// diagonal dataset
+var diagDs = {label:'Perfect match', data:[{x:minV,y:minV},{x:maxV,y:maxV}],
+               type:'line', borderColor:'rgba(0,0,0,.25)', borderWidth:1.5,
+               borderDash:[4,4], pointRadius:0, fill:false, order:0};
+
+new Chart(document.getElementById('scatterChart'),{
+  type:'scatter',
+  data:{datasets:[diagDs].concat(Object.values(byColor))},
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},
+      tooltip:{callbacks:{label:function(ctx){
+        var p=ctx.raw; return p.label?p.label+' | BBG:'+p.x.toFixed(4)+'% Ours:'+p.y.toFixed(4)+'%':null;
+      }}}
+    },
+    scales:{
+      x:{title:{display:true,text:'Bloomberg premium (%)',font:{size:11}},
+          ticks:{color:'#888'},grid:{color:'rgba(0,0,0,.05)'}},
+      y:{title:{display:true,text:'Our premium (%)',font:{size:11}},
+          ticks:{color:'#888'},grid:{color:'rgba(0,0,0,.05)'}}
+    }
+  }
+});
+
+// Histogram
+new Chart(document.getElementById('histChart'),{
+  type:'bar',
+  data:{
+    labels:HIST_LABELS,
+    datasets:[{label:'Count', data:HIST_DATA, backgroundColor:HIST_COLORS,
+                borderWidth:0, categoryPercentage:1.0, barPercentage:1.0}]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+             tooltip:{callbacks:{title:function(items){return 'Error: '+items[0].label+'%';},
+                                  label:function(i){return i.raw+' options';}}}},
+    scales:{
+      x:{ticks:{maxTicksLimit:8,color:'#888'},grid:{display:false},
+          title:{display:true,text:'Our price minus Bloomberg (%)',font:{size:11}}},
+      y:{ticks:{color:'#888'},grid:{color:'rgba(0,0,0,.05)'},
+          title:{display:true,text:'Count',font:{size:11}}}
+    }
+  }
+});
+</script>
+</body></html>

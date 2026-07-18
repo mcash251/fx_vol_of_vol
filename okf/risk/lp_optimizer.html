@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Volga-constrained LP portfolio optimiser — FX Options SABR</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#1a1a1a;background:#f8f7f5;min-height:100vh}
+nav{background:#1a1a1a;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px}
+nav a{color:#ccc;text-decoration:none}nav a:hover{color:#fff}
+nav .sep{color:#555}
+.container{max-width:900px;margin:0 auto;padding:32px 24px}
+.front{background:#fff;border:1px solid #e5e3df;border-radius:10px;padding:18px 24px;margin-bottom:28px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.front-label{color:#888;font-weight:500;white-space:nowrap}
+.front-value{color:#333}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#e8f0fe;color:#1a56db;margin-right:4px;margin-bottom:2px}
+.badge.tag{background:#f0fdf4;color:#166534}
+h1{font-size:26px;font-weight:600;margin-bottom:20px;color:#111}
+h2{font-size:19px;font-weight:600;margin:28px 0 12px;color:#111;padding-bottom:6px;border-bottom:1px solid #e5e3df}
+h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:#333}
+p{margin-bottom:12px}
+ul,ol{margin:8px 0 12px 24px}li{margin-bottom:4px}
+pre{background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0;font-size:13px;line-height:1.5}
+code{font-family:'SF Mono',Consolas,monospace}
+p code,li code,td code{background:#f3f2ef;padding:1px 6px;border-radius:4px;font-size:13px;color:#c7254e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f3f2ef;padding:8px 12px;text-align:left;font-weight:600;border-bottom:2px solid #ddd;color:#333}
+td{padding:8px 12px;border-bottom:1px solid #eee}tr:hover td{background:#fafafa}
+a{color:#1a56db}a:hover{text-decoration:underline}
+.timestamp{font-size:12px;color:#aaa;margin-top:24px;text-align:right}
+</style></head>
+<body>
+<nav><span style="font-weight:600;color:#fff">FX Options SABR</span><span class="sep">|</span><a href="../index.html">Index</a><span class="sep">›</span><span>risk</span><span class="sep">›</span>lp_optimizer</nav>
+<div class="container">
+<h1>Volga-constrained LP portfolio optimiser</h1>
+<div class="front"><div class="front-label">Type</div><div class="front-value"><span class="badge" style="background:#dc262622;color:#dc2626">Risk Control</span></div><div class="front-label">Description</div><div class="front-value">scipy linprog (HiGHS backend) selects short option positions per currency to maximise a chosen objective (theta / premium / expected return) subject to a per-currency SABR volga cap of $10,000. Falls back to greedy rank-and-fill on solver failure.</div><div class="front-label">Resource</div><div class="front-value"><code>file://C:/prod/fx/src/strategy.py</code></div><div class="front-label">Tags</div><div class="front-value"><span class="badge tag">lp</span><span class="badge tag">optimisation</span><span class="badge tag">volga</span><span class="badge tag">portfolio</span><span class="badge tag">risk</span><span class="badge tag">scipy</span><span class="badge tag">highs</span></div><div class="front-label">Updated</div><div class="front-value">2026-06-27</div></div>
+<h2>File</h2>
+<p><code>src/strategy.py</code> — <code>optimize(entry, objective, per_ccy_volga_max)</code></p>
+<h2>Problem formulation</h2>
+<p>Decision variables: x_i ≥ 0 = units sold of option i (actual position = −x_i)</p>
+<pre><code>Minimise:   c^T x                     (c = −|obj_val| for theta/premium,
+                                        c = obj_val for expected_ret)
+Subject to: Σ volga_i × x_i ≤ V_max  (volga budget constraint)
+            0 ≤ x_i ≤ cap_i           (per-option capacity)
+
+where:
+    V_max  = 10,000  (PER_CCY_VOLGA)
+    cap_i  = min(V_max / (2 × volga_i), 50)
+</code></pre>
+<h2>Why volga?</h2>
+<p>Volga (sensitivity of option price to vol-of-vol ν) measures exposure to sudden, large moves in implied volatility. Capping total SABR volga per currency limits the portfolio's vulnerability to vol spikes, which are the primary tail risk for short-vol strategies.</p>
+<h2>Objective mapping</h2>
+<table>
+<thead>
+<tr>
+<th><code>objective</code> arg</th>
+<th>Column used</th>
+<th>Direction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"theta"</code></td>
+<td><code>theta_b76</code></td>
+<td>maximise</td>
+</tr>
+<tr>
+<td><code>"premium"</code></td>
+<td><code>price</code></td>
+<td>maximise</td>
+</tr>
+<tr>
+<td><code>"expected_ret"</code></td>
+<td><code>expected_ret</code></td>
+<td>maximise (most-negative = best for seller)</td>
+</tr>
+</tbody>
+</table>
+<h2>Column fallback</h2>
+<p><code>_pick_col()</code> iterates through candidate column names in order: <code>["theta_b76", "theta"]</code> for theta, <code>["price"]</code> for premium. Returns the first name found in the DataFrame.</p>
+<h2>Greedy fallback</h2>
+<p>If scipy linprog fails or is unavailable:
+1. Sort options by c_i ascending (most attractive first).
+2. Greedily assign max capacity until volga budget exhausted.</p>
+<h2>Return value</h2>
+<pre><code class="language-python">positions = {option_id: -quantity, ...}   # negative = short
+meta      = {&quot;status&quot;: &quot;lp_success&quot;, &quot;n_positions&quot;: N,
+             &quot;volga_used&quot;: float, &quot;obj_value&quot;: float}
+</code></pre>
+<h2>Input requirements</h2>
+<ul>
+<li>Minimum 2 options in <code>entry</code> DataFrame.</li>
+<li>Columns required: <code>option_id</code>, <code>volga</code>, and the objective column.</li>
+<li>Filters out options with <code>volga ≤ 1.0</code> unless fewer than 2 remain after filtering.</li>
+</ul>
+<p class="timestamp">Generated 2026-06-27 · OKF v0.1</p>
+</div>
+</body></html>

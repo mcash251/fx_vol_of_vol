@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walk-forward backtest results — FX Options SABR</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#1a1a1a;background:#f8f7f5;min-height:100vh}
+nav{background:#1a1a1a;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px}
+nav a{color:#ccc;text-decoration:none}nav a:hover{color:#fff}
+nav .sep{color:#555}
+.container{max-width:900px;margin:0 auto;padding:32px 24px}
+.front{background:#fff;border:1px solid #e5e3df;border-radius:10px;padding:18px 24px;margin-bottom:28px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.front-label{color:#888;font-weight:500;white-space:nowrap}
+.front-value{color:#333}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#e8f0fe;color:#1a56db;margin-right:4px;margin-bottom:2px}
+.badge.tag{background:#f0fdf4;color:#166534}
+h1{font-size:26px;font-weight:600;margin-bottom:20px;color:#111}
+h2{font-size:19px;font-weight:600;margin:28px 0 12px;color:#111;padding-bottom:6px;border-bottom:1px solid #e5e3df}
+h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:#333}
+p{margin-bottom:12px}
+ul,ol{margin:8px 0 12px 24px}li{margin-bottom:4px}
+pre{background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0;font-size:13px;line-height:1.5}
+code{font-family:'SF Mono',Consolas,monospace}
+p code,li code,td code{background:#f3f2ef;padding:1px 6px;border-radius:4px;font-size:13px;color:#c7254e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f3f2ef;padding:8px 12px;text-align:left;font-weight:600;border-bottom:2px solid #ddd;color:#333}
+td{padding:8px 12px;border-bottom:1px solid #eee}tr:hover td{background:#fafafa}
+a{color:#1a56db}a:hover{text-decoration:underline}
+.timestamp{font-size:12px;color:#aaa;margin-top:24px;text-align:right}
+</style></head>
+<body>
+<nav><span style="font-weight:600;color:#fff">FX Options SABR</span><span class="sep">|</span><a href="../index.html">Index</a><span class="sep">›</span><span>results</span><span class="sep">›</span>backtest_results</nav>
+<div class="container">
+<h1>Walk-forward backtest results</h1>
+<div class="front"><div class="front-label">Type</div><div class="front-value"><span class="badge" style="background:#0891b222;color:#0891b2">Results</span></div><div class="front-label">Description</div><div class="front-value">Performance metrics for all 6 strategy combinations (3 objectives × 2 rebalance periods) on synthetic data 2021–2025. Winner is premium_22d with Sharpe 14.72, Calmar 56.46, annualised return $47.7M.</div><div class="front-label">Resource</div><div class="front-value"><code>file://C:/prod/fx/backtest_results.csv</code></div><div class="front-label">Tags</div><div class="front-value"><span class="badge tag">results</span><span class="badge tag">backtest</span><span class="badge tag">performance</span><span class="badge tag">sharpe</span><span class="badge tag">calmar</span><span class="badge tag">fx</span><span class="badge tag">options</span></div><div class="front-label">Updated</div><div class="front-value">2026-06-27</div></div>
+<h2>Data note</h2>
+<p>Results are computed on <strong>synthetic data</strong> (GBM + stochastic vol, calibrated to approximate Bloomberg vol regimes 2021–2025). The elevated Sharpe ratios reflect the absence of real vol spikes (COVID, SVB, etc.) in the synthetic series. Real Bloomberg data will show lower Sharpe and larger drawdowns.</p>
+<h2>Combo results (post-warmup: 2021-07-01, 1,154 days)</h2>
+<table>
+<thead>
+<tr>
+<th>Combo</th>
+<th>Sharpe</th>
+<th>Calmar</th>
+<th>Ann return</th>
+<th>Max DD</th>
+<th>Win rate</th>
+<th>Total P&amp;L</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>premium_22d</strong></td>
+<td><strong>14.72</strong></td>
+<td>56.46</td>
+<td>$47.7M</td>
+<td>-$0.84M</td>
+<td>88.4%</td>
+<td>$218M</td>
+</tr>
+<tr>
+<td>theta_22d</td>
+<td>14.52</td>
+<td>56.78</td>
+<td>$47.1M</td>
+<td>-$0.83M</td>
+<td>87.9%</td>
+<td>$216M</td>
+</tr>
+<tr>
+<td>expected_ret_22d</td>
+<td>14.52</td>
+<td>56.78</td>
+<td>$47.1M</td>
+<td>-$0.83M</td>
+<td>87.9%</td>
+<td>$216M</td>
+</tr>
+<tr>
+<td>theta_44d</td>
+<td>13.14</td>
+<td>32.88</td>
+<td>$46.0M</td>
+<td>-$1.40M</td>
+<td>89.3%</td>
+<td>$211M</td>
+</tr>
+<tr>
+<td>expected_ret_44d</td>
+<td>13.14</td>
+<td>32.88</td>
+<td>$46.0M</td>
+<td>-$1.40M</td>
+<td>89.3%</td>
+<td>$211M</td>
+</tr>
+<tr>
+<td>premium_44d</td>
+<td>12.87</td>
+<td>32.46</td>
+<td>$45.0M</td>
+<td>-$1.39M</td>
+<td>89.3%</td>
+<td>$206M</td>
+</tr>
+</tbody>
+</table>
+<h2>Key findings</h2>
+<ol>
+<li><strong>22-day rebalance beats 44-day</strong> across all 3 objectives — lower drawdowns, higher Sharpe. More frequent hedging captures vol-scaling regime changes faster.</li>
+<li><strong>Premium objective edges theta</strong> at 22d — selects options with highest absolute price received, which correlates well with theta in practice.</li>
+<li><strong>expected_ret and theta give identical results at 22d</strong> — suggesting the expected forward-move component adds negligible alpha over pure theta in calm vol regimes.</li>
+<li><strong>44-day combos have higher win rates</strong> (89.3% vs 88.4%) but worse risk-adjusted returns — holding longer captures more theta but accumulates more gamma risk.</li>
+<li><strong>Drawdowns are small</strong> ($0.8–1.4M vs $47M annual return) — consistent with low-vol synthetic data; expect real data to show 10–20× larger drawdowns.</li>
+</ol>
+<h2>Output files</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>backtest_results.csv</code></td>
+<td>Summary table (one row per combo)</td>
+</tr>
+<tr>
+<td><code>backtests/fx_premium_22d_daily_pnl.csv</code></td>
+<td>Best combo daily + cumulative P&amp;L</td>
+</tr>
+<tr>
+<td><code>backtests/fx_theta_22d_daily_pnl.csv</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>backtests/fx_expected_ret_22d_daily_pnl.csv</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>backtests/fx_theta_44d_daily_pnl.csv</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>backtests/fx_expected_ret_44d_daily_pnl.csv</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>backtests/fx_premium_44d_daily_pnl.csv</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2>Recommended production combo</h2>
+<p><code>premium_22d</code> — highest Sharpe with smallest max drawdown. Rebalance every 22 trading days (~1 month), select options maximising premium received subject to $10k per-currency volga cap.</p>
+<p class="timestamp">Generated 2026-06-27 · OKF v0.1</p>
+</div>
+</body></html>

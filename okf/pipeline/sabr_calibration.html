@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABR calibration — FX Options SABR</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#1a1a1a;background:#f8f7f5;min-height:100vh}
+nav{background:#1a1a1a;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px}
+nav a{color:#ccc;text-decoration:none}nav a:hover{color:#fff}
+nav .sep{color:#555}
+.container{max-width:900px;margin:0 auto;padding:32px 24px}
+.front{background:#fff;border:1px solid #e5e3df;border-radius:10px;padding:18px 24px;margin-bottom:28px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.front-label{color:#888;font-weight:500;white-space:nowrap}
+.front-value{color:#333}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#e8f0fe;color:#1a56db;margin-right:4px;margin-bottom:2px}
+.badge.tag{background:#f0fdf4;color:#166534}
+h1{font-size:26px;font-weight:600;margin-bottom:20px;color:#111}
+h2{font-size:19px;font-weight:600;margin:28px 0 12px;color:#111;padding-bottom:6px;border-bottom:1px solid #e5e3df}
+h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:#333}
+p{margin-bottom:12px}
+ul,ol{margin:8px 0 12px 24px}li{margin-bottom:4px}
+pre{background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0;font-size:13px;line-height:1.5}
+code{font-family:'SF Mono',Consolas,monospace}
+p code,li code,td code{background:#f3f2ef;padding:1px 6px;border-radius:4px;font-size:13px;color:#c7254e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f3f2ef;padding:8px 12px;text-align:left;font-weight:600;border-bottom:2px solid #ddd;color:#333}
+td{padding:8px 12px;border-bottom:1px solid #eee}tr:hover td{background:#fafafa}
+a{color:#1a56db}a:hover{text-decoration:underline}
+.timestamp{font-size:12px;color:#aaa;margin-top:24px;text-align:right}
+</style></head>
+<body>
+<nav><span style="font-weight:600;color:#fff">FX Options SABR</span><span class="sep">|</span><a href="../index.html">Index</a><span class="sep">›</span><span>pipeline</span><span class="sep">›</span>sabr_calibration</nav>
+<div class="container">
+<h1>SABR calibration</h1>
+<div class="front"><div class="front-label">Type</div><div class="front-value"><span class="badge" style="background:#05966922;color:#059669">Pipeline Step</span></div><div class="front-label">Description</div><div class="front-value">Incremental per-date SABR calibration across all currencies and tenors. Fits alpha, rho, nu (beta fixed at 1.0) via L-BFGS-B minimisation of squared vol errors across the ATM + 10Δ/25Δ strike grid.</div><div class="front-label">Resource</div><div class="front-value"><code>file://C:/prod/fx/fit_data.py</code></div><div class="front-label">Tags</div><div class="front-value"><span class="badge tag">sabr</span><span class="badge tag">calibration</span><span class="badge tag">lbfgsb</span><span class="badge tag">pipeline</span><span class="badge tag">volatility</span><span class="badge tag">fx</span></div><div class="front-label">Updated</div><div class="front-value">2026-06-27</div></div>
+<h2>Script</h2>
+<p><code>fit_data.py</code> — incremental: skips (date, currency, tenor) rows already in <code>sabr_parameters</code>.</p>
+<h2>Key functions</h2>
+<h3><code>fit_sabr_incremental()</code></h3>
+<p>For each unprocessed (date, currency, tenor):
+1. Load vol surface from <code>vols</code> table.
+2. Convert RR/BF → individual delta vol quotes.
+3. Recover strikes from delta using Newton's method via <code>get_strike_with_deltas()</code>.
+4. Minimise sum of squared residuals (model vol − market vol)² across 5 points with L-BFGS-B.
+5. Bounds: α ∈ (0.001, 5), ρ ∈ (−0.999, 0.999), ν ∈ (0.001, 5).</p>
+<h3><code>update_sabr_database()</code></h3>
+<p>Appends calibrated parameters to <code>sabr_parameters</code> table (no overwrite, incremental).</p>
+<h2>Vol surface conversion</h2>
+<table>
+<thead>
+<tr>
+<th>Market quote</th>
+<th>Conversion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ATM</td>
+<td>σ_ATM directly</td>
+</tr>
+<tr>
+<td>25Δ RR = σ_call_25 − σ_put_25</td>
+<td>σ_call_25 = ATM + RR25/2 + BF25</td>
+</tr>
+<tr>
+<td>25Δ BF = (σ_call_25 + σ_put_25)/2 − ATM</td>
+<td>σ_put_25 = ATM − RR25/2 + BF25</td>
+</tr>
+<tr>
+<td>10Δ same pattern</td>
+<td>same pattern with RR10, BF10</td>
+</tr>
+</tbody>
+</table>
+<h2>Output table</h2>
+<pre><code class="language-sql">CREATE TABLE sabr_parameters (
+    date     TEXT,
+    currency TEXT,
+    tenor    TEXT,
+    alpha    REAL,
+    beta     REAL,    -- always 1.0
+    rho      REAL,
+    nu       REAL,
+    PRIMARY KEY (date, currency, tenor)
+);
+</code></pre>
+<h2>Dependencies</h2>
+<ul>
+<li><code>from config import *</code> — db_path, spots, fwd_tenors</li>
+<li><code>from option_utilities import *</code> — sabr_volatility, fit_sabr, get_strike_with_deltas</li>
+</ul>
+<p class="timestamp">Generated 2026-06-27 · OKF v0.1</p>
+</div>
+</body></html>

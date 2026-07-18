@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily option valuation — FX Options SABR</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#1a1a1a;background:#f8f7f5;min-height:100vh}
+nav{background:#1a1a1a;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px}
+nav a{color:#ccc;text-decoration:none}nav a:hover{color:#fff}
+nav .sep{color:#555}
+.container{max-width:900px;margin:0 auto;padding:32px 24px}
+.front{background:#fff;border:1px solid #e5e3df;border-radius:10px;padding:18px 24px;margin-bottom:28px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.front-label{color:#888;font-weight:500;white-space:nowrap}
+.front-value{color:#333}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#e8f0fe;color:#1a56db;margin-right:4px;margin-bottom:2px}
+.badge.tag{background:#f0fdf4;color:#166534}
+h1{font-size:26px;font-weight:600;margin-bottom:20px;color:#111}
+h2{font-size:19px;font-weight:600;margin:28px 0 12px;color:#111;padding-bottom:6px;border-bottom:1px solid #e5e3df}
+h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:#333}
+p{margin-bottom:12px}
+ul,ol{margin:8px 0 12px 24px}li{margin-bottom:4px}
+pre{background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0;font-size:13px;line-height:1.5}
+code{font-family:'SF Mono',Consolas,monospace}
+p code,li code,td code{background:#f3f2ef;padding:1px 6px;border-radius:4px;font-size:13px;color:#c7254e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f3f2ef;padding:8px 12px;text-align:left;font-weight:600;border-bottom:2px solid #ddd;color:#333}
+td{padding:8px 12px;border-bottom:1px solid #eee}tr:hover td{background:#fafafa}
+a{color:#1a56db}a:hover{text-decoration:underline}
+.timestamp{font-size:12px;color:#aaa;margin-top:24px;text-align:right}
+</style></head>
+<body>
+<nav><span style="font-weight:600;color:#fff">FX Options SABR</span><span class="sep">|</span><a href="../index.html">Index</a><span class="sep">›</span><span>pipeline</span><span class="sep">›</span>valuation</nav>
+<div class="container">
+<h1>Daily option valuation</h1>
+<div class="front"><div class="front-label">Type</div><div class="front-value"><span class="badge" style="background:#05966922;color:#059669">Pipeline Step</span></div><div class="front-label">Description</div><div class="front-value">fast_backtest.py prices all active options for every date using SABR-implied vol + Black-76. Computes delta, gamma, vega, volga, theta, expected return, and stress P&L. Outputs data.csv (229,620 rows).</div><div class="front-label">Resource</div><div class="front-value"><code>file://C:/prod/fx/fast_backtest.py</code></div><div class="front-label">Tags</div><div class="front-value"><span class="badge tag">valuation</span><span class="badge tag">black76</span><span class="badge tag">sabr</span><span class="badge tag">greeks</span><span class="badge tag">pipeline</span><span class="badge tag">data</span></div><div class="front-label">Updated</div><div class="front-value">2026-06-27</div></div>
+<h2>Script</h2>
+<p><code>fast_backtest.py</code> — iterates over all (date, currency) pairs and prices each active option.</p>
+<h2>Option universe</h2>
+<p>Options are issued every 22 business days with 4 strikes per currency per issuance date:
+- 25Δ call
+- 25Δ put
+- 10Δ call
+- 10Δ put</p>
+<p>An option is "active" from issuance until its expiry date (approximately 6 months later).</p>
+<h2>Computation per option-day</h2>
+<ol>
+<li>Look up SABR parameters for the option's (currency, tenor) from cache.</li>
+<li>Get the forward rate via <code>get_forward_with_fwds()</code> (linear interpolation of forward points).</li>
+<li>Get SOFR rate for discounting.</li>
+<li>Compute SABR-implied vol at the option's strike via <code>sabr_volatility()</code>.</li>
+<li>Price and compute Greeks with <code>FX_Option.price()</code> (Black-76).</li>
+<li>Compute SABR volga via <code>FX_Option.get_volga_sabr()</code>.</li>
+<li>Compute expected return via <code>FX_Option.get_expected_return()</code>.</li>
+<li>Compute 2-sigma stress returns (up and down).</li>
+<li>Compute <code>totalpnl = option_pnl − delta_f × ΔForward × NOTIONAL</code>.</li>
+</ol>
+<h2>Output: <code>data.csv</code></h2>
+<p>229,620 rows × 40 columns. Key columns:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dtYMD</code></td>
+<td>Valuation date (YYYYMMDD integer)</td>
+</tr>
+<tr>
+<td><code>expiryYMD</code></td>
+<td>Option expiry date</td>
+</tr>
+<tr>
+<td><code>currency</code></td>
+<td>EURUSD / AUDUSD / GBPUSD / USDJPY / USDCAD</td>
+</tr>
+<tr>
+<td><code>option_type</code></td>
+<td>call / put</td>
+</tr>
+<tr>
+<td><code>strike</code></td>
+<td>Strike rate</td>
+</tr>
+<tr>
+<td><code>term</code></td>
+<td>Time to expiry in years</td>
+</tr>
+<tr>
+<td><code>price</code></td>
+<td>Black-76 option price ($)</td>
+</tr>
+<tr>
+<td><code>delta_f</code></td>
+<td>Forward delta</td>
+</tr>
+<tr>
+<td><code>gamma_f</code></td>
+<td>Forward gamma</td>
+</tr>
+<tr>
+<td><code>vega</code></td>
+<td>Vega ($/1% vol)</td>
+</tr>
+<tr>
+<td><code>theta_b76</code></td>
+<td>Daily theta ($)</td>
+</tr>
+<tr>
+<td><code>volga</code></td>
+<td>SABR volga ($/vol-of-vol unit)</td>
+</tr>
+<tr>
+<td><code>expected_ret</code></td>
+<td>Expected holding P&amp;L ($)</td>
+</tr>
+<tr>
+<td><code>stress_up</code></td>
+<td>2-sigma up stress P&amp;L ($)</td>
+</tr>
+<tr>
+<td><code>stress_dn</code></td>
+<td>2-sigma down stress P&amp;L ($)</td>
+</tr>
+<tr>
+<td><code>totalpnl</code></td>
+<td>Delta-hedged daily P&amp;L ($)</td>
+</tr>
+</tbody>
+</table>
+<h2>Performance</h2>
+<p>Vectorised NumPy/SciPy implementation. Processes 229k rows in under 60 seconds. Uses <code>create_bulk_data_cache()</code> from <code>option_utilities.py</code> to pre-load all SABR params and forward curves into memory.</p>
+<p class="timestamp">Generated 2026-06-27 · OKF v0.1</p>
+</div>
+</body></html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Short-volatility FX options strategy — FX Options SABR</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#1a1a1a;background:#f8f7f5;min-height:100vh}
+nav{background:#1a1a1a;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px}
+nav a{color:#ccc;text-decoration:none}nav a:hover{color:#fff}
+nav .sep{color:#555}
+.container{max-width:900px;margin:0 auto;padding:32px 24px}
+.front{background:#fff;border:1px solid #e5e3df;border-radius:10px;padding:18px 24px;margin-bottom:28px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.front-label{color:#888;font-weight:500;white-space:nowrap}
+.front-value{color:#333}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#e8f0fe;color:#1a56db;margin-right:4px;margin-bottom:2px}
+.badge.tag{background:#f0fdf4;color:#166534}
+h1{font-size:26px;font-weight:600;margin-bottom:20px;color:#111}
+h2{font-size:19px;font-weight:600;margin:28px 0 12px;color:#111;padding-bottom:6px;border-bottom:1px solid #e5e3df}
+h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:#333}
+p{margin-bottom:12px}
+ul,ol{margin:8px 0 12px 24px}li{margin-bottom:4px}
+pre{background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0;font-size:13px;line-height:1.5}
+code{font-family:'SF Mono',Consolas,monospace}
+p code,li code,td code{background:#f3f2ef;padding:1px 6px;border-radius:4px;font-size:13px;color:#c7254e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f3f2ef;padding:8px 12px;text-align:left;font-weight:600;border-bottom:2px solid #ddd;color:#333}
+td{padding:8px 12px;border-bottom:1px solid #eee}tr:hover td{background:#fafafa}
+a{color:#1a56db}a:hover{text-decoration:underline}
+.timestamp{font-size:12px;color:#aaa;margin-top:24px;text-align:right}
+</style></head>
+<body>
+<nav><span style="font-weight:600;color:#fff">FX Options SABR</span><span class="sep">|</span><a href="index.html">Index</a><span class="sep">›</span>strategy</nav>
+<div class="container">
+<h1>Short-volatility FX options strategy</h1>
+<div class="front"><div class="front-label">Type</div><div class="front-value"><span class="badge" style="background:#7c3aed22;color:#7c3aed">Strategy</span></div><div class="front-label">Description</div><div class="front-value">Systematically sells delta-hedged FX options across five G10 pairs, selecting positions via LP optimisation against a SABR volga budget, with rolling vol-scaling to a $1M annual P&L volatility target.</div><div class="front-label">Resource</div><div class="front-value"><code>file://C:/prod/fx/backtest.py</code></div><div class="front-label">Tags</div><div class="front-value"><span class="badge tag">fx</span><span class="badge tag">options</span><span class="badge tag">short-vol</span><span class="badge tag">delta-hedge</span><span class="badge tag">sabr</span><span class="badge tag">g10</span></div><div class="front-label">Updated</div><div class="front-value">2026-06-27</div></div>
+<h2>Thesis</h2>
+<p>Implied volatility in G10 FX options consistently trades above realised volatility. Selling delta-hedged options (collecting theta and the vol premium) generates positive carry while SABR volga limits exposure to vol-of-vol tail events.</p>
+<h2>Universe</h2>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Currencies</td>
+<td>EURUSD, AUDUSD, GBPUSD, USDJPY, USDCAD</td>
+</tr>
+<tr>
+<td>Option type</td>
+<td>European vanilla calls and puts</td>
+</tr>
+<tr>
+<td>Strikes</td>
+<td>10Δ call/put, 25Δ call/put</td>
+</tr>
+<tr>
+<td>Tenor at entry</td>
+<td>4–6.6 months (term ∈ (0.33, 0.55))</td>
+</tr>
+<tr>
+<td>Notional</td>
+<td>$1,000,000 per contract</td>
+</tr>
+<tr>
+<td>Data source</td>
+<td>Bloomberg BGN Curncy composite</td>
+</tr>
+</tbody>
+</table>
+<h2>Position construction</h2>
+<p>At each rebalance date (every 22 or 44 trading days) the LP optimiser selects short positions per currency to maximise the chosen objective subject to a per-currency SABR volga cap of $10,000. Positions are expressed as negative units (short = sold).</p>
+<h2>Objectives tested</h2>
+<table>
+<thead>
+<tr>
+<th>Label</th>
+<th>Objective column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>theta</code></td>
+<td><code>theta_b76</code></td>
+<td>Maximise daily theta collected</td>
+</tr>
+<tr>
+<td><code>premium</code></td>
+<td><code>price</code></td>
+<td>Maximise total premium received</td>
+</tr>
+<tr>
+<td><code>expected_ret</code></td>
+<td><code>expected_ret</code></td>
+<td>Maximise expected holding-period P&amp;L</td>
+</tr>
+</tbody>
+</table>
+<h2>Daily P&amp;L</h2>
+<pre><code>daily_pnl = sum(position_i × totalpnl_i) − transaction_cost
+totalpnl   = option_pnl − delta × ΔForward   (delta hedge included)
+tx_cost    = |Δposition| × |vega| × 0.075
+</code></pre>
+<h2>Vol scaling</h2>
+<p>Each currency stream is independently scaled via a 90-day rolling window so its annualised P&amp;L volatility targets $1,000,000. Scaled streams are then summed into the portfolio series.</p>
+<h2>Key parameters</h2>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PER_CCY_VOLGA</code></td>
+<td>$10,000</td>
+</tr>
+<tr>
+<td><code>ROLLING_WINDOW</code></td>
+<td>90 days</td>
+</tr>
+<tr>
+<td><code>TARGET_ANN_VOL</code></td>
+<td>$1,000,000</td>
+</tr>
+<tr>
+<td><code>TX_COST</code></td>
+<td>0.075 (×</td>
+</tr>
+<tr>
+<td><code>TERM_LO / TERM_HI</code></td>
+<td>0.33 / 0.55</td>
+</tr>
+</tbody>
+</table>
+<h2>Risks</h2>
+<ul>
+<li><strong>Vol spike risk</strong>: large, rapid vol moves cause gamma losses that exceed theta collected. Volga constraint limits but does not eliminate this.</li>
+<li><strong>Correlation risk</strong>: simultaneous drawdowns across all 5 currencies during risk-off events (e.g. COVID, GFC).</li>
+<li><strong>Liquidity</strong>: bid-offer spreads widen in stressed markets; <code>TX_COST</code> is a flat proxy.</li>
+<li><strong>Synthetic data caveat</strong>: backtest results use GBM-simulated data; real Bloomberg data will show lower Sharpe and more pronounced drawdowns.</li>
+</ul>
+<p class="timestamp">Generated 2026-06-27 · OKF v0.1</p>
+</div>
+</body></html>

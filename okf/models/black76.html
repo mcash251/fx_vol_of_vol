@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Black-76 option pricing model — FX Options SABR</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#1a1a1a;background:#f8f7f5;min-height:100vh}
+nav{background:#1a1a1a;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px}
+nav a{color:#ccc;text-decoration:none}nav a:hover{color:#fff}
+nav .sep{color:#555}
+.container{max-width:900px;margin:0 auto;padding:32px 24px}
+.front{background:#fff;border:1px solid #e5e3df;border-radius:10px;padding:18px 24px;margin-bottom:28px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.front-label{color:#888;font-weight:500;white-space:nowrap}
+.front-value{color:#333}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#e8f0fe;color:#1a56db;margin-right:4px;margin-bottom:2px}
+.badge.tag{background:#f0fdf4;color:#166534}
+h1{font-size:26px;font-weight:600;margin-bottom:20px;color:#111}
+h2{font-size:19px;font-weight:600;margin:28px 0 12px;color:#111;padding-bottom:6px;border-bottom:1px solid #e5e3df}
+h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:#333}
+p{margin-bottom:12px}
+ul,ol{margin:8px 0 12px 24px}li{margin-bottom:4px}
+pre{background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0;font-size:13px;line-height:1.5}
+code{font-family:'SF Mono',Consolas,monospace}
+p code,li code,td code{background:#f3f2ef;padding:1px 6px;border-radius:4px;font-size:13px;color:#c7254e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f3f2ef;padding:8px 12px;text-align:left;font-weight:600;border-bottom:2px solid #ddd;color:#333}
+td{padding:8px 12px;border-bottom:1px solid #eee}tr:hover td{background:#fafafa}
+a{color:#1a56db}a:hover{text-decoration:underline}
+.timestamp{font-size:12px;color:#aaa;margin-top:24px;text-align:right}
+</style></head>
+<body>
+<nav><span style="font-weight:600;color:#fff">FX Options SABR</span><span class="sep">|</span><a href="../index.html">Index</a><span class="sep">›</span><span>models</span><span class="sep">›</span>black76</nav>
+<div class="container">
+<h1>Black-76 option pricing model</h1>
+<div class="front"><div class="front-label">Type</div><div class="front-value"><span class="badge" style="background:#0369a122;color:#0369a1">Model</span></div><div class="front-label">Description</div><div class="front-value">European FX option pricing using Black-76 (forward as underlying). Notional $1,000,000 per contract. Greeks include forward delta, gamma, vega, and daily theta.</div><div class="front-label">Resource</div><div class="front-value"><code>file://C:/prod/fx/fxoption.py</code></div><div class="front-label">Tags</div><div class="front-value"><span class="badge tag">black76</span><span class="badge tag">options</span><span class="badge tag">pricing</span><span class="badge tag">greeks</span><span class="badge tag">fx</span><span class="badge tag">model</span></div><div class="front-label">Updated</div><div class="front-value">2026-06-27</div></div>
+<h2>Pricing formula</h2>
+<p>Black-76 treats the forward rate F as the underlying. For a European call/put with strike K, time to expiry T, discount factor df = e^(−rT):</p>
+<pre><code>d1 = [ln(F/K) + 0.5·σ²·T] / (σ·√T)
+d2 = d1 − σ·√T
+
+Call price = df · [F·N(d1) − K·N(d2)] · NOTIONAL
+Put  price = df · [K·N(−d2) − F·N(−d1)] · NOTIONAL
+</code></pre>
+<p>NOTIONAL = $1,000,000 per contract.</p>
+<h2>Greeks</h2>
+<table>
+<thead>
+<tr>
+<th>Greek</th>
+<th>Formula</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forward delta δ_F</td>
+<td>±df·N(±d1)</td>
+<td>dimensionless</td>
+</tr>
+<tr>
+<td>Gamma Γ_F</td>
+<td>df·N'(d1) / (F·σ·√T) · NOTIONAL</td>
+<td>$/rate²</td>
+</tr>
+<tr>
+<td>Vega</td>
+<td>F·df·N'(d1)·√T·NOTIONAL·0.01</td>
+<td>$/1% vol move</td>
+</tr>
+<tr>
+<td>Theta θ_B76</td>
+<td>−F·N'(d1)·σ/(2√T)·df − r·K·N(±d2)·df (×NOTIONAL/365)</td>
+<td>$/day</td>
+</tr>
+</tbody>
+</table>
+<h2>Implementation</h2>
+<p><code>FX_Option</code> class in <code>fxoption.py</code>:</p>
+<pre><code class="language-python">opt = FX_Option(forward=1.0850, strike=1.1000, time_to_expiry=0.5,
+                volatility=0.08, domestic_rate=0.04, option_type='call')
+result = opt.price()
+# returns: {'price', 'delta_f', 'gamma_f', 'vega', 'theta_b76'}
+</code></pre>
+<ul>
+<li>Rate auto-detection: values &gt; 1.0 treated as percent (e.g. 4.0 → 0.04).</li>
+<li>Results cached in <code>opt._cache</code> after first call.</li>
+</ul>
+<h2>Delta hedging</h2>
+<p>The portfolio P&amp;L already reflects a daily delta hedge:</p>
+<pre><code>totalpnl = option_pnl_overnight − delta_f × ΔForward × NOTIONAL
+</code></pre>
+<p>This is pre-computed per option row in <code>fast_backtest.py</code> and stored in <code>data.csv</code>.</p>
+<h2>Stress scenarios</h2>
+<p><code>FX_Option</code> provides two stress methods:</p>
+<pre><code class="language-python">opt.get_stress_return_up(n_sigma=2.0)    # forward +2σ
+opt.get_stress_return_down(n_sigma=2.0)  # forward -2σ
+</code></pre>
+<p>where the move is exp(±n_sigma × σ × √T) − 1.</p>
+<p class="timestamp">Generated 2026-06-27 · OKF v0.1</p>
+</div>
+</body></html>

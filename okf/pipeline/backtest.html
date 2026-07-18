@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walk-forward backtester — FX Options SABR</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#1a1a1a;background:#f8f7f5;min-height:100vh}
+nav{background:#1a1a1a;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px}
+nav a{color:#ccc;text-decoration:none}nav a:hover{color:#fff}
+nav .sep{color:#555}
+.container{max-width:900px;margin:0 auto;padding:32px 24px}
+.front{background:#fff;border:1px solid #e5e3df;border-radius:10px;padding:18px 24px;margin-bottom:28px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.front-label{color:#888;font-weight:500;white-space:nowrap}
+.front-value{color:#333}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#e8f0fe;color:#1a56db;margin-right:4px;margin-bottom:2px}
+.badge.tag{background:#f0fdf4;color:#166534}
+h1{font-size:26px;font-weight:600;margin-bottom:20px;color:#111}
+h2{font-size:19px;font-weight:600;margin:28px 0 12px;color:#111;padding-bottom:6px;border-bottom:1px solid #e5e3df}
+h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:#333}
+p{margin-bottom:12px}
+ul,ol{margin:8px 0 12px 24px}li{margin-bottom:4px}
+pre{background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0;font-size:13px;line-height:1.5}
+code{font-family:'SF Mono',Consolas,monospace}
+p code,li code,td code{background:#f3f2ef;padding:1px 6px;border-radius:4px;font-size:13px;color:#c7254e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f3f2ef;padding:8px 12px;text-align:left;font-weight:600;border-bottom:2px solid #ddd;color:#333}
+td{padding:8px 12px;border-bottom:1px solid #eee}tr:hover td{background:#fafafa}
+a{color:#1a56db}a:hover{text-decoration:underline}
+.timestamp{font-size:12px;color:#aaa;margin-top:24px;text-align:right}
+</style></head>
+<body>
+<nav><span style="font-weight:600;color:#fff">FX Options SABR</span><span class="sep">|</span><a href="../index.html">Index</a><span class="sep">›</span><span>pipeline</span><span class="sep">›</span>backtest</nav>
+<div class="container">
+<h1>Walk-forward backtester</h1>
+<div class="front"><div class="front-label">Type</div><div class="front-value"><span class="badge" style="background:#05966922;color:#059669">Pipeline Step</span></div><div class="front-label">Description</div><div class="front-value">backtest.py runs all 6 (objective × rebalance period) strategy combinations in a walk-forward simulation. Per-currency LP optimisation at each rebalance, rolling vol-scaling, transaction costs. Outputs per-combo daily P&L CSVs.</div><div class="front-label">Resource</div><div class="front-value"><code>file://C:/prod/fx/backtest.py</code></div><div class="front-label">Tags</div><div class="front-value"><span class="badge tag">backtest</span><span class="badge tag">walk-forward</span><span class="badge tag">lp</span><span class="badge tag">portfolio</span><span class="badge tag">fx</span><span class="badge tag">options</span><span class="badge tag">pipeline</span></div><div class="front-label">Updated</div><div class="front-value">2026-06-27</div></div>
+<h2>Script</h2>
+<p><code>backtest.py</code> — core engine. Entry point: <code>main.py</code>.</p>
+<h2>Combo grid</h2>
+<pre><code>OBJECTIVES    = [&quot;theta&quot;, &quot;premium&quot;, &quot;expected_ret&quot;]
+REBAL_PERIODS = [22, 44]   # trading days ≈ 1M and 2M
+# → 6 combinations total
+</code></pre>
+<h2>Walk-forward logic (per currency)</h2>
+<pre><code>for each date in sorted(dates):
+    if days_left &lt;= 0:
+        entry = options with term ∈ (0.33, 0.55)
+        if len(entry) &gt;= 4:
+            new_pos = LP_optimise(entry, objective, volga_max=10_000)
+            tx_cost = Σ |Δpos| × |vega| × 0.075
+            cur_pos = new_pos
+            days_left = rebal_period
+
+    daily_pnl = Σ pos_i × totalpnl_i − tx_cost
+    days_left -= 1
+</code></pre>
+<h2>Vol scaling</h2>
+<p>After computing the raw per-currency P&amp;L series:</p>
+<pre><code class="language-python">for i in range(90, len(series)):
+    window_std = series[i-90:i].std()
+    scale[i]   = 1_000_000 / (window_std × sqrt(252))
+scaled_series = series × scale
+</code></pre>
+<p>The 5 scaled currency streams are then summed into the portfolio series.</p>
+<h2>Output files</h2>
+<ul>
+<li><code>backtests/fx_{combo}_daily_pnl.csv</code> — per-combo daily P&amp;L</li>
+<li><code>backtest_results.csv</code> — summary metrics table</li>
+</ul>
+<h2>Key functions</h2>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_prep(df)</code></td>
+<td>Add Date and option_id columns</td>
+</tr>
+<tr>
+<td><code>_tx_cost(new_pos, cur_pos, day)</code></td>
+<td>Compute transaction cost</td>
+</tr>
+<tr>
+<td><code>_metrics(pnl, label)</code></td>
+<td>Sharpe, Calmar, Sortino, win rate, max DD</td>
+</tr>
+<tr>
+<td><code>_run_ccy(ccy_df, obj, rebal, vmax)</code></td>
+<td>Single-currency walk-forward loop</td>
+</tr>
+<tr>
+<td><code>run_single(df, obj, rebal, vmax)</code></td>
+<td>All currencies + vol scaling → portfolio series</td>
+</tr>
+<tr>
+<td><code>run_all(df, vmax)</code></td>
+<td>All 6 combos → dict of series</td>
+</tr>
+<tr>
+<td><code>summarise(results, warmup_date)</code></td>
+<td>Post-warmup metrics DataFrame</td>
+</tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul>
+<li><code>data.csv</code> — output of <code>fast_backtest.py</code></li>
+<li><code>src/strategy.py</code> — <code>optimize()</code> LP function</li>
+</ul>
+<p class="timestamp">Generated 2026-06-27 · OKF v0.1</p>
+</div>
+</body></html>

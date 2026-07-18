@@ -1,0 +1,36 @@
+# Large data files — excluded from repo
+fx.db
+fx.db.bak*
+data.csv
+data.csv.*
+ml_features.csv
+ml_daily_pnl.csv
+sofr_rates.db
+
+# Scratch / stale databases on fake paths
+s:\*
+C:\prod\logs\*
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Output CSVs (large / generated)
+backtest_results.csv
+expected_returns.csv
+sabr_cube.csv
+ml_oos_half1.csv
+ml_oos_half2.csv
+comparison_*.csv
+portfolio_timeseries_*.csv
+gbp_option_tickers.csv
+bberg_fx_options.csv
+
+# Old / backup files
+*.old_*
+*.bak_*
+
+# Logs
+*.log

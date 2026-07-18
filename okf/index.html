@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FX Options SABR Trading System — FX Options SABR</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#1a1a1a;background:#f8f7f5;min-height:100vh}
+nav{background:#1a1a1a;color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px}
+nav a{color:#ccc;text-decoration:none}nav a:hover{color:#fff}
+nav .sep{color:#555}
+.container{max-width:900px;margin:0 auto;padding:32px 24px}
+.front{background:#fff;border:1px solid #e5e3df;border-radius:10px;padding:18px 24px;margin-bottom:28px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.front-label{color:#888;font-weight:500;white-space:nowrap}
+.front-value{color:#333}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#e8f0fe;color:#1a56db;margin-right:4px;margin-bottom:2px}
+.badge.tag{background:#f0fdf4;color:#166534}
+h1{font-size:26px;font-weight:600;margin-bottom:20px;color:#111}
+h2{font-size:19px;font-weight:600;margin:28px 0 12px;color:#111;padding-bottom:6px;border-bottom:1px solid #e5e3df}
+h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:#333}
+p{margin-bottom:12px}
+ul,ol{margin:8px 0 12px 24px}li{margin-bottom:4px}
+pre{background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0;font-size:13px;line-height:1.5}
+code{font-family:'SF Mono',Consolas,monospace}
+p code,li code,td code{background:#f3f2ef;padding:1px 6px;border-radius:4px;font-size:13px;color:#c7254e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f3f2ef;padding:8px 12px;text-align:left;font-weight:600;border-bottom:2px solid #ddd;color:#333}
+td{padding:8px 12px;border-bottom:1px solid #eee}tr:hover td{background:#fafafa}
+a{color:#1a56db}a:hover{text-decoration:underline}
+.timestamp{font-size:12px;color:#aaa;margin-top:24px;text-align:right}
+</style></head>
+<body>
+<nav><span style="font-weight:600;color:#fff">FX Options SABR</span><span class="sep">|</span><a href="index.html">Index</a><span class="sep">›</span>index</nav>
+<div class="container">
+<h1>FX Options SABR Trading System</h1>
+<div class="front"><div class="front-label">Type</div><div class="front-value"><span class="badge" style="background:#37415122;color:#374151">Bundle Index</span></div><div class="front-label">Description</div><div class="front-value">Open Knowledge Format index for a short-volatility FX options strategy using SABR model calibration, Black-76 pricing, LP portfolio optimisation, and walk-forward backtesting across five G10 currency pairs.</div><div class="front-label">Resource</div><div class="front-value"><code>file://C:/prod/fx</code></div><div class="front-label">Tags</div><div class="front-value"><span class="badge tag">fx</span><span class="badge tag">options</span><span class="badge tag">sabr</span><span class="badge tag">short-vol</span><span class="badge tag">backtest</span><span class="badge tag">bloomberg</span><span class="badge tag">python</span></div><div class="front-label">Updated</div><div class="front-value">2026-06-27</div></div>
+<p>This bundle documents the strategy, models, data pipeline, and backtest results for a short-volatility FX options system trading EURUSD, AUDUSD, GBPUSD, USDJPY, and USDCAD.</p>
+<h2>Bundle map</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="strategy.html">strategy</a></td>
+<td>Strategy</td>
+<td>Overall short-vol strategy design and parameters</td>
+</tr>
+<tr>
+<td><a href="models/sabr_model.html">models/sabr_model</a></td>
+<td>Model</td>
+<td>SABR stochastic vol model (β=1, log-normal backbone)</td>
+</tr>
+<tr>
+<td><a href="models/black76.html">models/black76</a></td>
+<td>Model</td>
+<td>Black-76 option pricing (forward as underlying)</td>
+</tr>
+<tr>
+<td><a href="pipeline/data_ingestion.html">pipeline/data_ingestion</a></td>
+<td>Pipeline Step</td>
+<td>Bloomberg BGN data fetch and SQLite storage</td>
+</tr>
+<tr>
+<td><a href="pipeline/sabr_calibration.html">pipeline/sabr_calibration</a></td>
+<td>Pipeline Step</td>
+<td>Incremental SABR calibration per date × currency × tenor</td>
+</tr>
+<tr>
+<td><a href="pipeline/valuation.html">pipeline/valuation</a></td>
+<td>Pipeline Step</td>
+<td>Daily option pricing and Greeks computation</td>
+</tr>
+<tr>
+<td><a href="pipeline/backtest.html">pipeline/backtest</a></td>
+<td>Pipeline Step</td>
+<td>Walk-forward backtester — 6 strategy combinations</td>
+</tr>
+<tr>
+<td><a href="pipeline/production.html">pipeline/production</a></td>
+<td>Pipeline Step</td>
+<td>pipeline.py — end-to-end daily orchestrator</td>
+</tr>
+<tr>
+<td><a href="data/fx_database.html">data/fx_database</a></td>
+<td>Data Asset</td>
+<td>SQLite schema: fwds, vols, sabr_parameters, options</td>
+</tr>
+<tr>
+<td><a href="data/data_csv.html">data/data_csv</a></td>
+<td>Data Asset</td>
+<td>data.csv — daily option valuations (229k rows)</td>
+</tr>
+<tr>
+<td><a href="risk/vol_scaling.html">risk/vol_scaling</a></td>
+<td>Risk Control</td>
+<td>Rolling 90-day vol scaling to $1M annual target</td>
+</tr>
+<tr>
+<td><a href="risk/lp_optimizer.html">risk/lp_optimizer</a></td>
+<td>Risk Control</td>
+<td>Volga-constrained LP optimiser (scipy HiGHS)</td>
+</tr>
+<tr>
+<td><a href="results/backtest_results.html">results/backtest_results</a></td>
+<td>Results</td>
+<td>Walk-forward performance metrics — all 6 combos</td>
+</tr>
+</tbody>
+</table>
+<h2>Run order</h2>
+<pre><code>get_data.py  →  fit_data.py  →  fast_backtest.py  →  main.py
+</code></pre>
+<p>Or via the unified orchestrator:</p>
+<pre><code>python pipeline.py
+</code></pre>
+<h2>Quick stats (synthetic backtest 2021–2025)</h2>
+<ul>
+<li>Best combo: <code>premium_22d</code> — Sharpe 14.72, Calmar 56.46, Ann return $47.7M</li>
+<li>All 6 combos profitable; 22-day rebal outperforms 44-day across all objectives</li>
+<li>Day win rate: 88–89% (typical for delta-hedged short-vol)</li>
+</ul>
+<p class="timestamp">Generated 2026-06-27 · OKF v0.1</p>
+</div>
+</body></html>

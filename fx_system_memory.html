@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FX Options SABR System — Project Memory</title>
+<style>
+  :root {
+    --blue: #2563eb; --blue-light: #dbeafe; --blue-dark: #1e3a8a;
+    --purple: #7c3aed; --purple-light: #ede9fe;
+    --green: #059669; --green-light: #d1fae5;
+    --amber: #d97706; --amber-light: #fef3c7;
+    --red: #dc2626; --red-light: #fee2e2;
+    --gray: #6b7280; --gray-light: #f3f4f6;
+    --text: #111827; --border: #e5e7eb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: var(--text); background: #fff; line-height: 1.6; }
+  .page { max-width: 960px; margin: 0 auto; padding: 40px 32px; }
+
+  header { border-bottom: 2px solid var(--blue); padding-bottom: 20px; margin-bottom: 32px; }
+  header h1 { font-size: 24px; font-weight: 800; color: var(--blue-dark); }
+  header .meta { font-size: 13px; color: var(--gray); margin-top: 4px; }
+  header .badge { display: inline-block; background: var(--blue); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 20px; margin-left: 8px; vertical-align: middle; }
+
+  h2 { font-size: 16px; font-weight: 700; color: var(--blue-dark); margin: 32px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 14px; font-weight: 700; color: var(--text); margin: 16px 0 6px; }
+  p { font-size: 14px; margin-bottom: 8px; }
+  code { font-family: 'Consolas', 'SF Mono', monospace; font-size: 12px; background: var(--gray-light); padding: 1px 5px; border-radius: 4px; color: var(--purple); }
+  pre { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 16px; font-size: 12px; overflow-x: auto; margin: 8px 0 16px; line-height: 1.6; }
+  pre .c { color: #6c7086; }
+  pre .kw { color: #89b4fa; }
+  pre .st { color: #a6e3a1; }
+  pre .cm { color: #89dceb; }
+
+  /* Script cards */
+  .script-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .script-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .script-card .sc-name { font-size: 13px; font-weight: 700; color: var(--blue); font-family: monospace; margin-bottom: 4px; }
+  .script-card .sc-role { font-size: 12px; font-weight: 600; color: var(--gray); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  .script-card .sc-desc { font-size: 13px; }
+  .script-card .sc-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .sc-tag { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; background: var(--gray-light); color: var(--gray); }
+
+  /* Pipeline flow */
+  .flow { display: flex; flex-direction: column; gap: 0; margin: 12px 0; }
+  .flow-step { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--gray-light); border-radius: 8px; margin-bottom: 2px; font-size: 13px; }
+  .flow-step .step-num { font-weight: 800; color: var(--blue); min-width: 22px; }
+  .flow-step .step-file { font-family: monospace; font-weight: 700; min-width: 160px; }
+  .flow-step .step-desc { color: var(--gray); }
+  .flow-arrow { text-align: center; color: var(--gray); font-size: 16px; padding: 2px 0; }
+
+  /* Missing deps */
+  .dep-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+  .dep-table th { text-align: left; padding: 8px 12px; background: var(--gray-light); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gray); }
+  .dep-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .dep-table tr:last-child td { border-bottom: none; }
+  .badge-miss { background: var(--red-light); color: var(--red); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+  .badge-ok { background: var(--green-light); color: var(--green); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+
+  /* Strategy params */
+  .param-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+  .param-card { background: var(--gray-light); border-radius: 8px; padding: 12px 14px; }
+  .param-card .pk { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gray); margin-bottom: 4px; }
+  .param-card .pv { font-size: 15px; font-weight: 800; color: var(--blue-dark); }
+  .param-card .pn { font-size: 11px; color: var(--gray); margin-top: 2px; }
+
+  /* Run commands */
+  .cmd-block { background: #1e1e2e; border-radius: 8px; padding: 16px; margin: 8px 0; }
+  .cmd-block .cmd-comment { color: #6c7086; font-size: 12px; font-family: monospace; display: block; margin-bottom: 4px; }
+  .cmd-block .cmd { color: #a6e3a1; font-size: 13px; font-family: monospace; font-weight: 600; display: block; margin-bottom: 10px; }
+
+  /* Notes */
+  .note { background: var(--amber-light); border-left: 3px solid var(--amber); border-radius: 0 6px 6px 0; padding: 10px 14px; font-size: 13px; margin: 10px 0; }
+  .note strong { color: var(--amber); }
+
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--gray); }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>FX Options SABR Trading System <span class="badge">Memory File</span></h1>
+  <div class="meta">Project root: <code>C:\prod\fx\</code> &nbsp;·&nbsp; Last updated: <span id="ts"></span></div>
+</header>
+
+<h2>Overview</h2>
+<p>A systematic FX options volatility strategy using Bloomberg market data and the SABR stochastic volatility model. The system sells short-term volatility (delta-hedged) across 5 currency pairs, optimised daily via LP across 3 objectives and 2 rebalancing frequencies. Volatility-scaled to target $1M annual P&amp;L volatility.</p>
+
+<h2>File Inventory</h2>
+<div class="script-grid">
+  <div class="script-card">
+    <div class="sc-name">get_data.py</div>
+    <div class="sc-role">Step 1 — Data Fetch</div>
+    <div class="sc-desc">Incremental Bloomberg pull: spot rates, forward points (1M–6M), ATM vols, 10Δ/25Δ risk reversals &amp; butterflies. Appends to CSV files and SQLite <code>fx.db</code> (tables: <code>fwds</code>, <code>vols</code>).</div>
+    <div class="sc-tags"><span class="sc-tag">xbbg / blp</span><span class="sc-tag">sqlite3</span><span class="sc-tag">BGN Curncy</span></div>
+  </div>
+  <div class="script-card">
+    <div class="sc-name">fit_data.py</div>
+    <div class="sc-role">Step 2 — SABR Calibration</div>
+    <div class="sc-desc">Fits SABR (α, β=1 fixed, ρ, ν) per currency × tenor × date using L-BFGS-B on the market smile. Only processes dates not yet in <code>sabr_parameters</code> table (incremental).</div>
+    <div class="sc-tags"><span class="sc-tag">scipy.optimize</span><span class="sc-tag">L-BFGS-B</span><span class="sc-tag">5 CCY × 5 tenors</span></div>
+  </div>
+  <div class="script-card">
+    <div class="sc-name">fast_backtest.py</div>
+    <div class="sc-role">Step 3 — Option Valuation</div>
+    <div class="sc-desc">For each business date, prices all active options using SABR vol + Black-Scholes. Computes Δ, Γ, vega, volga, θ, expected return, stress scenarios. Calculates delta-hedged daily P&amp;L. Outputs <code>data.csv</code>.</div>
+    <div class="sc-tags"><span class="sc-tag">FX_Option class</span><span class="sc-tag">bulk cache</span><span class="sc-tag">SOFR rates</span></div>
+  </div>
+  <div class="script-card">
+    <div class="sc-name">backtest.py</div>
+    <div class="sc-role">Step 4a — Strategy Engine</div>
+    <div class="sc-desc">Walk-forward backtester. Per-currency LP optimisation at each rebalance. Rolling 90-day vol-scaling. Transaction costs: 7.5¢ × |ΔPos| × |vega|. Returns daily P&amp;L series per combo.</div>
+    <div class="sc-tags"><span class="sc-tag">6 combos</span><span class="sc-tag">LP optimize</span><span class="sc-tag">src.strategy</span></div>
+  </div>
+  <div class="script-card">
+    <div class="sc-name">main.py</div>
+    <div class="sc-role">Step 4b — Entry Point</div>
+    <div class="sc-desc">Loads <code>data.csv</code>, calls <code>run_all()</code>, prints metrics table (Sharpe, Calmar, Sortino, Ann Ret $, Max DD $, Win Rate), writes all output CSVs.</div>
+    <div class="sc-tags"><span class="sc-tag">argparse</span><span class="sc-tag">--volga-max</span><span class="sc-tag">--warmup</span></div>
+  </div>
+  <div class="script-card">
+    <div class="sc-name">utilities.py</div>
+    <div class="sc-role">Core Library</div>
+    <div class="sc-desc">SABR model (<code>sabr_volatility</code>, <code>fit_sabr</code>), Black-Scholes FX pricing, Greeks (Δ, Γ, vega, volga, θ), strike-from-delta, SOFR interpolation, date utilities, DB helpers.</div>
+    <div class="sc-tags"><span class="sc-tag">scipy</span><span class="sc-tag">numpy</span><span class="sc-tag">sqlite3</span></div>
+  </div>
+  <div class="script-card" style="border-color: var(--blue); background: #f0f6ff;">
+    <div class="sc-name">pipeline.py</div>
+    <div class="sc-role">🆕 Production Orchestrator</div>
+    <div class="sc-desc">Runs all 4 steps in sequence with logging, error handling, and skip flags. Writes structured logs to <code>C:\prod\logs\</code>. Designed for Windows Task Scheduler.</div>
+    <div class="sc-tags"><span class="sc-tag">--skip-data</span><span class="sc-tag">--skip-fit</span><span class="sc-tag">--skip-valuation</span></div>
+  </div>
+</div>
+
+<h2>Pipeline Run Order</h2>
+<div class="flow">
+  <div class="flow-step">
+    <span class="step-num">1</span>
+    <span class="step-file">get_data.py</span>
+    <span class="step-desc">Pull Bloomberg → fx.db (fwds, vols tables) + CSV files</span>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-step">
+    <span class="step-num">2</span>
+    <span class="step-file">fit_data.py</span>
+    <span class="step-desc">SABR calibration → fx.db (sabr_parameters table)</span>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-step">
+    <span class="step-num">3</span>
+    <span class="step-file">fast_backtest.py</span>
+    <span class="step-desc">Option valuations + delta-hedged P&amp;L → data.csv</span>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-step">
+    <span class="step-num">4</span>
+    <span class="step-file">main.py</span>
+    <span class="step-desc">Walk-forward backtest → backtests/ + C:\prod\backtests\</span>
+  </div>
+</div>
+
+<h2>Strategy Parameters</h2>
+<div class="param-grid">
+  <div class="param-card"><div class="pk">Currencies</div><div class="pv">5</div><div class="pn">EURUSD, AUDUSD, GBPUSD, USDJPY, USDCAD</div></div>
+  <div class="param-card"><div class="pk">Entry Term</div><div class="pv">4–6.6M</div><div class="pn">TERM_LO=0.33, TERM_HI=0.55 years</div></div>
+  <div class="param-card"><div class="pk">Volga Target</div><div class="pv">$50k</div><div class="pn">$10k per currency × 5</div></div>
+  <div class="param-card"><div class="pk">Objectives</div><div class="pv">3</div><div class="pn">theta, premium, expected_ret</div></div>
+  <div class="param-card"><div class="pk">Rebal Periods</div><div class="pv">22d / 44d</div><div class="pn">≈ 1 month and 2 months</div></div>
+  <div class="param-card"><div class="pk">Total Combos</div><div class="pv">6</div><div class="pn">3 objectives × 2 rebal periods</div></div>
+  <div class="param-card"><div class="pk">Rolling Window</div><div class="pv">90 days</div><div class="pn">Per-currency vol scaling</div></div>
+  <div class="param-card"><div class="pk">Target Ann Vol</div><div class="pv">$1M</div><div class="pn">TARGET_ANN_VOL = 1,000,000</div></div>
+  <div class="param-card"><div class="pk">TX Cost</div><div class="pv">7.5¢</div><div class="pn">Per |ΔPos| × |vega| at rebalance</div></div>
+  <div class="param-card"><div class="pk">Warmup Cutoff</div><div class="pv">2019-01-01</div><div class="pn">Skip rolling window burn-in for metrics</div></div>
+  <div class="param-card"><div class="pk">SABR Beta</div><div class="pv">β = 1.0</div><div class="pn">Fixed (log-normal backbone)</div></div>
+  <div class="param-card"><div class="pk">Ann Days</div><div class="pv">252</div><div class="pn">ANN constant for vol scaling</div></div>
+</div>
+
+<h2>SABR Model</h2>
+<p>The system calibrates SABR (Hagan et al. 2002) with β fixed at 1.0 (log-normal backbone, common for FX). For each <strong>date × currency × tenor</strong>, the optimizer finds (α, ρ, ν) that minimises sum-of-squared-errors between SABR-implied vols and market vols at deltas: 10Δ Put, 25Δ Put, 50Δ ATM, 25Δ Call, 10Δ Call.</p>
+<pre>σ_SABR(K) = α·(z/χ(z))·[1 + ((1-β)²α²/24F^(2-2β) + ρβνα/4F^(1-β) + (2-3ρ²)ν²/24)·T]
+<span class="c">where z = (ν/α)·F^(1-β)·ln(F/K),  χ(z) = ln[(√(1-2ρz+z²)+z-ρ)/(1-ρ)]</span></pre>
+
+<h2>Database Schema (fx.db)</h2>
+<table class="dep-table">
+  <tr><th>Table</th><th>Key Columns</th><th>Written By</th></tr>
+  <tr><td><code>fwds</code></td><td>dtYMD, ticker (e.g. EURUSD1M), value</td><td>get_data.py</td></tr>
+  <tr><td><code>vols</code></td><td>dtYMD, ticker (e.g. EURUSD1M25C), value</td><td>get_data.py</td></tr>
+  <tr><td><code>sabr_parameters</code></td><td>dtYMD, currency, tenor, alpha, beta, rho, nu</td><td>fit_data.py</td></tr>
+  <tr><td><code>dates</code></td><td>closeYMD (business calendar)</td><td>pre-existing</td></tr>
+  <tr><td><code>options</code></td><td>currency, strike, expiry, expiryYMD, type</td><td>pre-existing</td></tr>
+</table>
+
+<h2>Missing Dependencies</h2>
+<div class="note"><strong>⚠ Action Required:</strong> The following files are imported but not present in <code>C:\prod\fx\</code>. Locate them on your system (likely <code>S:\mcgls\prod\</code>) and ensure they are on the Python path.</div>
+<table class="dep-table">
+  <tr><th>File</th><th>Status</th><th>What it provides</th></tr>
+  <tr><td><code>config.py</code></td><td><span class="badge-miss">MISSING</span></td><td>db_path, sofr_db_path, fwd_directory, vol_directory, spots, fwd_tenors, fwd_points, expiries, start_date, end_date</td></tr>
+  <tr><td><code>option_utilities.py</code></td><td><span class="badge-miss">MISSING</span></td><td>get_options_from_database, create_bulk_data_cache, get_fwds_from_cache, get_SABR_cube_from_cache, get_sofr_from_cache</td></tr>
+  <tr><td><code>fxoption.py</code></td><td><span class="badge-miss">MISSING</span></td><td>FX_Option class: price(), get_volga_sabr(), get_expected_return(), get_stress_return_up(), get_stress_return_down()</td></tr>
+  <tr><td><code>src/strategy.py</code></td><td><span class="badge-miss">MISSING</span></td><td>optimize(entry_df, objective, per_ccy_volga_max) → (positions_dict, metadata)</td></tr>
+  <tr><td><code>logger.py</code></td><td><span class="badge-miss">MISSING</span></td><td>get_logger(name) — logging wrapper (used by main.py)</td></tr>
+</table>
+
+<h2>Run Commands</h2>
+<div class="cmd-block">
+  <span class="cmd-comment"># Full production run (after market close)</span>
+  <span class="cmd">python C:\prod\fx\pipeline.py</span>
+  <span class="cmd-comment"># Skip Bloomberg fetch (data already current)</span>
+  <span class="cmd">python C:\prod\fx\pipeline.py --skip-data</span>
+  <span class="cmd-comment"># Skip data + SABR fit, only re-run backtest from existing data.csv</span>
+  <span class="cmd">python C:\prod\fx\pipeline.py --skip-data --skip-fit --skip-valuation</span>
+  <span class="cmd-comment"># Override volga target and warmup date</span>
+  <span class="cmd">python C:\prod\fx\pipeline.py --volga-max 30000 --warmup 2020-01-01</span>
+  <span class="cmd-comment"># Individual scripts</span>
+  <span class="cmd">python C:\prod\fx\get_data.py</span>
+  <span class="cmd">python C:\prod\fx\fit_data.py</span>
+  <span class="cmd">python C:\prod\fx\fast_backtest.py</span>
+  <span class="cmd">python C:\prod\fx\main.py --volga-max 10000</span>
+</div>
+
+<h2>Output Files</h2>
+<table class="dep-table">
+  <tr><th>Path</th><th>Contents</th></tr>
+  <tr><td><code>C:\prod\fx\data.csv</code></td><td>Option × date panel: price, delta, gamma, vega, volga, theta, SABR params, P&amp;L, hedgepnl, totalpnl</td></tr>
+  <tr><td><code>C:\prod\fx\backtests\fx_{combo}_daily_pnl.csv</code></td><td>Daily P&amp;L per combo (6 files)</td></tr>
+  <tr><td><code>C:\prod\fx\backtests\fx_comparison.csv</code></td><td>Side-by-side metrics: Sharpe, Calmar, Sortino, Ann Ret $, MaxDD $, Win Rate</td></tr>
+  <tr><td><code>C:\prod\backtests\fx_daily_pnl.csv</code></td><td>Best combo daily P&amp;L (production output)</td></tr>
+  <tr><td><code>C:\prod\backtests\fx_summary.csv</code></td><td>Best combo metrics + metadata</td></tr>
+  <tr><td><code>C:\prod\logs\fx_pipeline_YYYYMMDD.log</code></td><td>Pipeline run log with timing per step</td></tr>
+</table>
+
+<h2>Windows Task Scheduler (Daily Production)</h2>
+<div class="cmd-block">
+  <span class="cmd-comment"># Create scheduled task — runs daily at 18:00 ET</span>
+  <span class="cmd">schtasks /create /tn "FX_Pipeline" /tr "python C:\prod\fx\pipeline.py" /sc daily /st 18:00 /ru SYSTEM</span>
+  <span class="cmd-comment"># Or with full logging redirect</span>
+  <span class="cmd">schtasks /create /tn "FX_Pipeline" /tr "cmd /c python C:\prod\fx\pipeline.py >> C:\prod\logs\fx_task.log 2>&1" /sc daily /st 18:00</span>
+</div>
+
+<footer>
+  FX Options SABR Trading System · Memory file created by Claude · <span id="footer-ts"></span><br>
+  Update this file whenever scripts or parameters change.
+</footer>
+
+</div>
+<script>
+  const now = new Date().toLocaleString();
+  document.getElementById('ts').textContent = now;
+  document.getElementById('footer-ts').textContent = now;
+</script>
+</body>
+</html>

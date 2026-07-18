@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FX Options SABR Trading System — PRD</title>
+<style>
+  :root {
+    --blue: #2563eb; --blue-light: #dbeafe; --blue-dark: #1e3a8a;
+    --purple: #7c3aed; --purple-light: #ede9fe;
+    --green: #059669; --green-light: #d1fae5;
+    --amber: #d97706; --amber-light: #fef3c7;
+    --red: #dc2626; --red-light: #fee2e2;
+    --gray: #6b7280; --gray-light: #f3f4f6;
+    --text: #111827; --border: #e5e7eb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: var(--text); background: #fff; line-height: 1.6; }
+  .page { max-width: 1000px; margin: 0 auto; padding: 40px 32px; }
+
+  header { border-bottom: 2px solid var(--blue); padding-bottom: 20px; margin-bottom: 32px; }
+  header h1 { font-size: 24px; font-weight: 800; color: var(--blue-dark); }
+  header .meta { font-size: 13px; color: var(--gray); margin-top: 4px; }
+  .badge { display: inline-block; background: var(--blue); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 20px; margin-left: 8px; vertical-align: middle; }
+  .badge.green { background: var(--green); }
+
+  h2 { font-size: 17px; font-weight: 700; color: var(--blue-dark); margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 14px; font-weight: 700; color: var(--text); margin: 18px 0 6px; }
+  p, li { font-size: 14px; margin-bottom: 8px; }
+  ul, ol { margin: 4px 0 12px 24px; }
+  li { margin-bottom: 4px; }
+  code { font-family: 'Consolas', 'SF Mono', monospace; font-size: 12px; background: var(--gray-light); padding: 1px 5px; border-radius: 4px; color: var(--purple); }
+  pre { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 16px; font-size: 12px; overflow-x: auto; margin: 8px 0 16px; line-height: 1.6; font-family: 'Consolas', monospace; }
+  pre .c { color: #6c7086; }
+  pre .g { color: #a6e3a1; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 16px; }
+  th { text-align: left; padding: 8px 12px; background: var(--gray-light); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gray); }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-family: 'Consolas', monospace; font-size: 12px; }
+  th.num { text-align: right; }
+
+  .pill-ok   { background: var(--green-light); color: var(--green); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+  .pill-warn { background: var(--amber-light); color: var(--amber); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+  .pill-bad  { background: var(--red-light);   color: var(--red);   font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+
+  .note { background: var(--amber-light); border-left: 3px solid var(--amber); border-radius: 0 6px 6px 0; padding: 10px 14px; font-size: 13px; margin: 10px 0; }
+  .note strong { color: var(--amber); }
+  .alert { background: var(--red-light); border-left: 3px solid var(--red); border-radius: 0 6px 6px 0; padding: 10px 14px; font-size: 13px; margin: 10px 0; }
+  .alert strong { color: var(--red); }
+  .success { background: var(--green-light); border-left: 3px solid var(--green); border-radius: 0 6px 6px 0; padding: 10px 14px; font-size: 13px; margin: 10px 0; }
+  .success strong { color: var(--green); }
+
+  .param-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 10px 0 16px; }
+  .param-card { background: var(--gray-light); border-radius: 8px; padding: 12px 14px; }
+  .param-card .pk { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gray); margin-bottom: 4px; }
+  .param-card .pv { font-size: 15px; font-weight: 800; color: var(--blue-dark); }
+  .param-card .pn { font-size: 11px; color: var(--gray); margin-top: 2px; }
+
+  .flow { display: flex; flex-direction: column; margin: 12px 0 16px; }
+  .flow-step { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--gray-light); border-radius: 8px; margin-bottom: 2px; font-size: 13px; }
+  .flow-step .step-num { font-weight: 800; color: var(--blue); min-width: 22px; }
+  .flow-step .step-file { font-family: 'Consolas', monospace; font-weight: 700; min-width: 190px; }
+  .flow-step .step-desc { color: var(--gray); }
+  .flow-arrow { text-align: center; color: var(--gray); font-size: 16px; padding: 2px 0; }
+
+  .cmd-block { background: #1e1e2e; border-radius: 8px; padding: 16px; margin: 8px 0 16px; }
+  .cmd-block .cmd-comment { color: #6c7086; font-size: 12px; font-family: 'Consolas', monospace; display: block; margin-bottom: 4px; }
+  .cmd-block .cmd { color: #a6e3a1; font-size: 13px; font-family: 'Consolas', monospace; font-weight: 600; display: block; margin-bottom: 10px; }
+
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--gray); }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>FX Options SABR Trading System <span class="badge">PRD</span><span class="badge green">Real Data</span></h1>
+  <div class="meta">Project root: <code>C:\prod\fx\</code> &nbsp;·&nbsp; Version 3.2 &nbsp;·&nbsp; Updated 2026-07-08 (panel unit/greek/hedge-lag fixes — results restated) &nbsp;·&nbsp; Supersedes <code>fx_system_memory.html</code></div>
+</header>
+
+<div class="success">
+  <strong>✔ Current status:</strong> The system has a complete backtest on <strong>real Bloomberg market data from 2018-01-03 through 2026-06-27</strong>
+  (2,216 trading days). All synthetic placeholder data was purged and replaced on 2026-07-07. Any backtest artifact dated before
+  2026-07-07 (<code>backtest_2018_2025.html</code>, <code>vol_structure_backtest.html</code>, the old Sharpe-14.7 results) was produced on
+  synthetic data and is <strong>not valid</strong>.
+</div>
+
+<div class="alert">
+  <strong>⚠ 2026-07-08 restatement:</strong> three defects in the option panel were found and fixed
+  (<code>patch_panel_units_greeks.py</code>): (1) USDJPY/USDCAD value columns were in quote currency while <code>hedgepnl</code>
+  was USD, so those pairs were effectively <em>unhedged</em>; (2) the daily hedge used <em>today's</em> delta against today's move
+  (−δ<sub>t</sub>·ΔF<sub>t</sub>), flipping the holder's gamma P&amp;L sign so short positions collected theta <em>and</em> gamma;
+  (3) <code>gamma</code>/<code>volga</code> were hardcoded 0, making the LP volga budget a no-op (it sold the max cap of every
+  eligible option). The 2026-07-07 "real data" results (LP Sharpe 6.19, ML net +$66M) were dominated by these bugs and are
+  <strong>not valid</strong>. Restated results in §6. All data.csv value columns are now USD; hedge uses δ<sub>t−1</sub>;
+  greeks are real (volga signed, $ per (1% vol)²).
+</div>
+
+<h2>1. Product Overview</h2>
+<p>A systematic FX options volatility strategy on 5 currency pairs (EURUSD, GBPUSD, AUDUSD, USDJPY, USDCAD). The system:</p>
+<ul>
+  <li>Pulls daily FX vol surfaces (ATM, 25Δ/10Δ risk reversals and butterflies, 1M–6M) and forwards from Bloomberg.</li>
+  <li>Calibrates a SABR smile (β=1 fixed) per date × currency × tenor.</li>
+  <li>Generates a rolling universe of 6M options (25Δ/10Δ calls and puts, new set each month), prices them daily, and computes delta-hedged P&amp;L.</li>
+  <li>Runs two independent strategy engines on that panel:
+    <ol>
+      <li><strong>LP walk-forward</strong> (<code>src/backtest.py</code> via <code>main.py</code>): per-currency linear-program optimisation under a volga budget, 3 objectives × 2 rebalance frequencies, vol-scaled to a $1M annual vol target per currency.</li>
+      <li><strong>ML walk-forward</strong> (<code>ml_pipeline.py</code>): XGBoost trained on 6-month rolling windows predicting 21-day forward option P&amp;L, monthly out-of-sample portfolio construction (rank, LP, long/short variants).</li>
+    </ol>
+  </li>
+</ul>
+
+<h2>2. Data Provenance — What We Learned (2026-07-07)</h2>
+<p>A full audit found that <strong>everything before Dec 2025 in the original database was synthetic</strong>, despite reports labelled "2018–2025":</p>
+<table>
+  <tr><th>Evidence</th><th>Detail</th></tr>
+  <tr><td>Frozen SABR params</td><td>EURUSD sat at exactly (α=0.078, ρ=−0.25, ν=0.8) every day 2018-01-03 → 2025-12-02 — including through COVID March 2020. All 5 pairs used round seeded numbers.</td></tr>
+  <tr><td>Wrong forwards</td><td>"2018" EURUSD forward was 1.0867 (actual ≈ 1.20); March 2020 was 0.995–1.03 (actual 1.06–1.14). Spot paths were simulated.</td></tr>
+  <tr><td>Flat rates</td><td>Domestic rate hardcoded 4% across 8 years (real USD rates were ~0–2.5% in 2018–2021).</td></tr>
+  <tr><td>One real snapshot</td><td><code>market_vols</code> contained a single real Bloomberg date (2026-06-27); 2025-12-03 → 2026-06-26 params were linear interpolation by <code>fill_gap.py</code>, not calibration.</td></tr>
+  <tr><td>Impossible results</td><td>Synthetic-era backtests showed Sharpe 13–15 and 88% daily win rates.</td></tr>
+</table>
+
+<h3>Remediation performed (2026-07-07)</h3>
+<ol>
+  <li><strong>Fixed Bloomberg ticker conventions</strong> in <code>backfill_history.py</code> (see §3 — the old templates silently returned forward points for every vol field).</li>
+  <li>Pulled <strong>276,875 real vol-surface quotes</strong> via BDH: 2,215 days × 5 pairs × 5 tenors × 5 smile points (10P/25P/ATM/25C/10C), 0 combos skipped.</li>
+  <li>Purged all synthetic rows from <code>sabr_cube</code>, <code>sabr_base</code>, <code>forwards</code>; recalibrated 55,400 SABR fits from the real quotes.</li>
+  <li>Rebuilt <code>data.csv</code> from scratch: 558,280 rows, 4,380 options, 2018-01-01 → 2026-06-27. Verified vols spike correctly in Mar 2020 (EURUSD 4.8% → 19.4%).</li>
+  <li>Re-ran both backtests end-to-end (results in §6).</li>
+</ol>
+<p>Pre-rebuild snapshots are preserved: <code>fx.db.bak_synthetic</code>, <code>data.csv.bak_synthetic</code>, <code>data.csv.old_synthetic</code>.</p>
+
+<h2>3. Bloomberg Ticker Conventions (Critical)</h2>
+<div class="alert"><strong>⚠ Do not revert:</strong> the original templates (<code>{ccy}{tn}V</code>, <code>{ccy}{tn}RR</code>, <code>{ccy}{tn}BF</code>…) all
+fuzzy-resolve on Bloomberg to the <em>forward-points</em> ticker and return identical wrong values with no error. Verified empirically:
+<code>EURUSD1MV</code>, <code>EURUSD1MRR</code>, <code>EURUSD1MBF</code>, <code>EURUSD1MRR10</code> all returned 22.83 (the fwd points), while the correct
+<code>EURUSDV1M</code> returned 4.78 (the actual ATM vol).</div>
+<table>
+  <tr><th>Field</th><th>Correct ticker</th><th>Example</th><th>Units</th></tr>
+  <tr><td>Spot</td><td><code>{ccy} BGN Curncy</code></td><td>EURUSD BGN Curncy</td><td>rate</td></tr>
+  <tr><td>Forward points</td><td><code>{ccy}{tn} BGN Curncy</code></td><td>EURUSD1M BGN Curncy</td><td>pips (÷10,000; ÷100 for USDJPY)</td></tr>
+  <tr><td>ATM vol</td><td><code>{ccy}V{tn} BGN Curncy</code></td><td>EURUSDV1M BGN Curncy</td><td>% annualised</td></tr>
+  <tr><td>25Δ risk reversal</td><td><code>{ccy}25R{tn} BGN Curncy</code></td><td>EURUSD25R1M BGN Curncy</td><td>% vol</td></tr>
+  <tr><td>25Δ butterfly</td><td><code>{ccy}25B{tn} BGN Curncy</code></td><td>EURUSD25B1M BGN Curncy</td><td>% vol</td></tr>
+  <tr><td>10Δ risk reversal</td><td><code>{ccy}10R{tn} BGN Curncy</code></td><td>EURUSD10R1M BGN Curncy</td><td>% vol</td></tr>
+  <tr><td>10Δ butterfly</td><td><code>{ccy}10B{tn} BGN Curncy</code></td><td>EURUSD10B1M BGN Curncy</td><td>% vol</td></tr>
+</table>
+<p>Smile reconstruction: <code>vol(25P) = ATM − RR25/2 + BF25</code>, <code>vol(25C) = ATM + RR25/2 + BF25</code> (same for 10Δ). Strikes recovered by Black-76 delta inversion. History verified available back to Jan 2018 for all 5 pairs and all tenors 1M–6M.</p>
+
+<h2>4. Architecture &amp; Data Flow</h2>
+<div class="flow">
+  <div class="flow-step"><span class="step-num">0</span><span class="step-file">backfill_history.py</span><span class="step-desc">One-time / gap-fill: Bloomberg BDH → market_vols (needs Terminal + xbbg). Fixed tickers 2026-07-07.</span></div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-step"><span class="step-num">1</span><span class="step-file">live_data.py</span><span class="step-desc">Daily snapshot: today's surface → market_vols</span></div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-step"><span class="step-num">2</span><span class="step-file">fast_backtest.py</span><span class="step-desc">SABR calibration for any market_vols date not yet in sabr_cube → sabr_cube / sabr_base / forwards</span></div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-step"><span class="step-num">3</span><span class="step-file">update_data.py</span><span class="step-desc">Extends data.csv with priced options + delta-hedged daily P&amp;L for new dates (handles empty file → full rebuild; rates via sofr_lookup.py)</span></div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-step"><span class="step-num">4</span><span class="step-file">compute_expected_returns.py</span><span class="step-desc">1M-forward expected P&amp;L per option → expected_returns.csv + data.csv expected_ret column</span></div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-step"><span class="step-num">5a</span><span class="step-file">main.py → src/backtest.py</span><span class="step-desc">LP walk-forward, 6 combos → backtests/ + C:\prod\backtests\</span></div>
+  <div class="flow-step"><span class="step-num">5b</span><span class="step-file">ml_pipeline.py</span><span class="step-desc">XGBoost walk-forward → ml_oos_results.csv + ml_portfolio_backtest.html</span></div>
+</div>
+<div class="note"><strong>Note:</strong> <code>pipeline.py</code> steps 1–2 still reference the legacy <code>get_data.py</code>/<code>fit_data.py</code> path
+(CSV directories under <code>C:\prod\fx\data\</code>, which do not exist). The working data path is the one above. Use
+<code>pipeline.py --skip-data --skip-fit</code> or <code>run_update.bat</code> until those steps are retired.</div>
+
+<h2>5. Database Schema — fx.db (current, real data)</h2>
+<table>
+  <tr><th>Table</th><th>Rows</th><th>Coverage</th><th>Key / contents</th><th>Written by</th></tr>
+  <tr><td><code>market_vols</code></td><td class="num">277,075</td><td class="num">20180101–20260627</td><td>PK (date, ccy, expiry, strike, opt_type); implied_vol, fwd, delta, source</td><td>backfill_history.py, live_data.py</td></tr>
+  <tr><td><code>sabr_cube</code></td><td class="num">55,395</td><td class="num">20180101–20260627</td><td>PK (date, ccy, pillar); α, β=1, ρ, ν, σ_atm per tenor</td><td>fast_backtest.py</td></tr>
+  <tr><td><code>sabr_base</code></td><td class="num">11,080</td><td class="num">20180101–20260627</td><td>PK (date, ccy); median params across tenors, domestic_rate (hardcoded 0.04)</td><td>fast_backtest.py</td></tr>
+  <tr><td><code>forwards</code></td><td class="num">55,400</td><td class="num">20180101–20260627</td><td>PK (date, ccy, expiry); outright forward per tenor</td><td>fast_backtest.py</td></tr>
+  <tr><td><code>bbg_timeseries</code></td><td class="num">1,008</td><td class="num">2026-01-02–2026-06-26</td><td>GBP option SABR-vs-BBG price comparison (validation)</td><td>option_comparison.py</td></tr>
+  <tr><td><code>metadata</code></td><td class="num">9</td><td></td><td>version, provenance notes</td><td>various</td></tr>
+</table>
+<p><code>sofr_rates.db</code> was refilled 2026-07-09 with the real SOFR OIS curve (USOSFRA–F, Fed Funds OIS fallback): 13,197 curve points, 2,213 dates, 2018 → 2026-07-09 (synthetic flat-4% backup: <code>sofr_rates.db.bak_synthetic</code>). Consumed via <code>sofr_lookup.py</code>; propagated into <code>sabr_base.domestic_rate</code> and data.csv. <code>data.csv</code>: 558,280 rows × 40 cols — the option × date panel consumed by both backtests.</p>
+
+<h2>6. Backtest Results (Real Data, restated 2026-07-08)</h2>
+<h3>6.1 LP walk-forward — metrics post-warmup 2019-01-01 → 2026-06-27 (1,955 trading days)</h3>
+<table>
+  <tr><th>Combo</th><th class="num">Sharpe</th><th class="num">Calmar</th><th class="num">Sortino</th><th class="num">Ann Ret $</th><th class="num">Ann Vol $</th><th class="num">Max DD $</th><th class="num">Total P&amp;L $</th><th class="num">Win Rate</th></tr>
+  <tr><td><strong>theta_44d</strong> (best)</td><td class="num">−0.10</td><td class="num">−0.03</td><td class="num">−0.07</td><td class="num">−692,165</td><td class="num">7,167,806</td><td class="num">−19,996,674</td><td class="num">−5,369,772</td><td class="num">59.4%</td></tr>
+  <tr><td>expected_ret_44d</td><td class="num">−0.10</td><td class="num">−0.04</td><td class="num">−0.08</td><td class="num">−749,030</td><td class="num">7,144,760</td><td class="num">−20,458,494</td><td class="num">−5,810,930</td><td class="num">59.2%</td></tr>
+  <tr><td>premium_44d</td><td class="num">−0.13</td><td class="num">−0.04</td><td class="num">−0.10</td><td class="num">−910,168</td><td class="num">7,145,237</td><td class="num">−21,723,991</td><td class="num">−7,061,023</td><td class="num">59.4%</td></tr>
+  <tr><td>theta_22d</td><td class="num">−0.19</td><td class="num">−0.05</td><td class="num">−0.15</td><td class="num">−1,144,355</td><td class="num">5,991,482</td><td class="num">−21,495,091</td><td class="num">−8,877,830</td><td class="num">58.3%</td></tr>
+  <tr><td>expected_ret_22d</td><td class="num">−0.20</td><td class="num">−0.05</td><td class="num">−0.15</td><td class="num">−1,182,953</td><td class="num">5,970,789</td><td class="num">−21,675,828</td><td class="num">−9,177,272</td><td class="num">58.2%</td></tr>
+  <tr><td>premium_22d</td><td class="num">−0.21</td><td class="num">−0.06</td><td class="num">−0.16</td><td class="num">−1,246,209</td><td class="num">6,006,670</td><td class="num">−22,094,398</td><td class="num">−9,668,010</td><td class="num">58.2%</td></tr>
+</table>
+<p><strong>Honest conclusion:</strong> with the volga budget binding, correct USD units, and a lag-1 delta hedge, indiscriminate short-vol
+harvesting on G10 FX has <em>no net edge</em> at this configuration. Gross of transaction costs the best combo (theta_44d) earns
+Sharpe +0.12 (≈ +$0.87M/yr); the flat 7.5%·|Δpos|·|vega| cost model (≈ $1.6M/yr) pushes it negative. The three objectives now
+genuinely differentiate (theta &gt; expected_ret &gt; premium; 44d rebalance dominates 22d — half the turnover). The earlier
+"identical portfolios" observation was an artifact of the zero-volga bug: the LP was simply selling the 50-unit cap of everything.
+Outputs: <code>backtests/fx_comparison.csv</code>, <code>backtests/fx_{combo}_daily_pnl.csv</code>, <code>C:\prod\backtests\fx_daily_pnl.csv</code> / <code>fx_summary.csv</code>.</p>
+
+<h3>6.2 ML walk-forward — 96 monthly OOS windows, Jul 2018 → Jun 2026 (restated 2026-07-08)</h3>
+<table>
+  <tr><th>Method</th><th class="num">Gross P&amp;L $</th><th class="num">TX Cost $</th><th class="num">Net P&amp;L $</th><th class="num">Win Days</th></tr>
+  <tr><td><strong>rank</strong> (best)</td><td class="num">+1,115,771</td><td class="num">−263,384</td><td class="num">+852,387</td><td class="num">1346 / 2086</td></tr>
+  <tr><td>baseline</td><td class="num">+1,112,376</td><td class="num">−263,410</td><td class="num">+848,966</td><td class="num">1346 / 2086</td></tr>
+  <tr><td>lp (long-only LP)</td><td class="num">+186,108</td><td class="num">−149,430</td><td class="num">+36,678</td><td class="num">1322 / 2086</td></tr>
+  <tr><td>ls_lp (long/short LP)</td><td class="num">+316,278</td><td class="num">−298,115</td><td class="num">+18,163</td><td class="num">1255 / 2064</td></tr>
+  <tr><td>ls_xl (long/short, larger book)</td><td class="num">+1,474,144</td><td class="num">−2,722,619</td><td class="num">−1,248,475</td><td class="num">1260 / 2064</td></tr>
+</table>
+<p>The previous run's ls_xl "+$66M net" was almost entirely the hedge-lookahead + USDJPY-unhedged bugs feeding the training target.
+On the corrected panel the XGBoost rank method retains a modest positive edge (≈ +$107k/yr net on the standard book size);
+the high-turnover ls_xl variant is killed by transaction costs. Outputs: <code>ml_oos_results.csv</code>, <code>ml_features.csv</code>,
+<code>ml_daily_pnl.csv</code>, dashboard <code>ml_portfolio_backtest.html</code>.</p>
+
+<h3>6.3 Result history — why the numbers changed twice</h3>
+<table>
+  <tr><th>Metric (best LP combo)</th><th class="num">Synthetic era</th><th class="num">Real data, buggy panel (2026-07-07)</th><th class="num">Real data, corrected (2026-07-08)</th></tr>
+  <tr><td>Sharpe</td><td class="num">14.7</td><td class="num">6.19</td><td class="num">−0.10 (gross +0.12)</td></tr>
+  <tr><td>Daily win rate</td><td class="num">88%</td><td class="num">76.5%</td><td class="num">59.4%</td></tr>
+  <tr><td>Max drawdown</td><td class="num">−$0.84M</td><td class="num">−$9.97M</td><td class="num">−$20.0M</td></tr>
+</table>
+<p>Step 1 (synthetic → real): the real data contains the COVID 2020 vol shock, the 2022 rate-hike regime, and genuine smile
+dynamics. Step 2 (buggy → corrected panel): the hedge-lookahead bug had been crediting short positions with both theta and gamma
+(≈ ½Γ·ΔF² per day per option), and USDJPY/USDCAD were effectively unhedged with the hedge leg ~100× too small in JPY terms.
+Each restatement removed phantom P&amp;L; what remains is the true (thin) FX vol risk premium at this configuration.</p>
+
+<h3 id="volvol">6.4 Vol-of-vol strategy (fxvolvol_pkg) — activated on real data 2026-07-08</h3>
+<p>The short-volga relative-value strategy (short SABR ν vs realized vol-of-vol, delta/gamma/vega-neutral) was previously blocked:
+its data-quality gate classified 0 days of the synthetic cube as genuine market dynamics. On the rebuilt cube the gate passes with
+<strong>2,206 majority-market days (2018-01-15 → 2026-06-27)</strong>. <code>run_study.py</code> now accepts <code>fx.db</code>
+directly (cube params used without re-calibration; missing-pillar ATMs filled from the interpolated surface in
+<code>db_loader.build_calib</code>).</p>
+<p>Grid (12 configs, vanna open): every 1M- and 3M-belly config is negative — short-tenor gamma-hedge churn dominates.
+Best: <strong>6M belly / 1M gamma hedge / 10Δ wings / gap&gt;0.2</strong> at Sharpe +0.05. The vanna comparison on that config is
+the day's key result: <strong>hedging vanna with the 25Δ risk-reversal overlay lifts it to Sharpe +0.40</strong>
+(net +$85k/yr per $10M-per-pair base, max DD −$539k, hit 53%) → <em>recommendation: trade vanna-hedged</em>. Per-pair (vanna open):
+GBPUSD +0.43 / AUDUSD +0.36 / USDCAD +0.17 strong-to-flat; EURUSD −0.06 / USDJPY −0.09 flat-negative. Note the gap&gt;0.2 filter
+barely binds at the 6M belly (implied ν sits far above realized VoV almost always) — the z-score entry sweep
+(<code>exp_volvol_z.py</code>) tests a relative filter instead.</p>
+<p><strong>Wave 2 (z-entry sweep, vanna hedged, 6M/1M/10Δ/gap&gt;0.2):</strong> entry only when the ν−VoV gap is stretched vs its own
+trailing-1y distribution improves the config monotonically above z=0: z None / 0 / 0.5 / <strong>1.0</strong> → Sharpe 0.40 / 0.28 / 0.48 /
+<strong>0.56</strong>, net +$140k/yr per $10M-per-pair base, max DD −$368k, in market 59% of days. Per-pair at z&gt;1: GBPUSD +0.45,
+AUDUSD +0.39, USDJPY +0.33, USDCAD +0.11, EURUSD −0.02 — broad, not single-pair. Vanna hedging does <em>not</em> rescue the 25Δ-wing
+or 3M-belly variants (−0.03 / −0.69), so the recommendation is specifically: <strong>6M belly, 1M gamma hedge, 10Δ wings, vanna
+hedged via 25Δ RR, enter when gap z-score &gt; 1</strong>. Same overfitting caveat as §6.5 applies (best of a searched grid; validate
+out-of-sample / with fill-level costs before sizing). Artifacts: <code>fxvolvol_pkg/grid_results.csv</code>,
+<code>z_sweep_results.csv</code>, <code>per_pair_best.csv</code>, <code>study_results.png</code>.</p>
+
+<h3>6.5 LP experiment wave (2026-07-08, <code>experiments_lp.py</code> → <code>backtests/experiments_lp.csv</code>)</h3>
+<table>
+  <tr><th>Experiment</th><th class="num">Sharpe</th><th class="num">Ann Ret $</th><th>Takeaway</th></tr>
+  <tr><td>Rebalance 22 / 44 / 66 / 88d</td><td class="num">−0.19 / −0.10 / <strong>+0.10</strong> / −0.01</td><td class="num">−1.1M / −0.7M / +0.6M / −0.1M</td><td>Turnover cost dominates; 66d is the only net-positive cadence.</td></tr>
+  <tr><td>TX_COST 0 → 0.10 (at 44d)</td><td class="num">+0.12 → −0.17</td><td class="num">+0.9M → −1.2M</td><td>Break-even ≈ 0.045×|Δpos|×|vega| — below the assumed 0.075. Execution quality decides the sign.</td></tr>
+  <tr><td>VRP filter (imp 6M − rv 21d, lag-1) at 44d</td><td class="num">&gt;0: −0.18 · &gt;med: +0.05 · &lt;0: −0.17</td><td class="num"></td><td>Only the trailing-median threshold helps (in market 48% of days).</td></tr>
+  <tr><td><strong>Combo: 66d + VRP&gt;median</strong></td><td class="num"><strong>+0.33</strong></td><td class="num"><strong>+1.8M</strong></td><td>Best variant; max DD −$13.8M. <em>Caution: best-of-14 selection, t ≈ 0.9 over 7.5y — not statistically significant.</em></td></tr>
+</table>
+
+<h2>7. Known Limitations &amp; Open Items</h2>
+<table>
+  <tr><th>Item</th><th>Status</th><th>Detail</th></tr>
+  <tr><td>expected_ret objective</td><td><span class="pill-ok">FIXED 2026-07-07</span></td><td><code>compute_expected_returns.py</code> is now wired into the rebuild: it re-exports <code>sabr_cube.csv</code> from fx.db, computes delta-hedged 1M-forward expected P&amp;L per option-day (469,420 rows), and merges it into data.csv's <code>expected_ret</code> column. All 6 LP combos produce metrics. Step added to <code>run_update.bat</code>.</td></tr>
+  <tr><td>Flat 4% domestic rate</td><td><span class="pill-ok">FIXED 2026-07-09</span></td><td><code>backfill_sofr.py</code> run with Terminal connected: real SOFR/FF OIS curve loaded (2018→2026, verified: ~2% 2018-19, ~0% 2020-21, ~5.2% 2023, ~3.7% 2026), propagated into <code>sabr_base</code> + data.csv; <code>compute_expected_returns.py</code> + <code>main.py</code> rerun. LP results ≈ unchanged (rates are second-order for the undiscounted forward-premium marks; only expected_ret combos moved ~1bp of Sharpe).</td></tr>
+  <tr><td>Panel units (USDJPY/USDCAD in quote ccy)</td><td><span class="pill-ok">FIXED 2026-07-08</span></td><td><code>patch_panel_units_greeks.py</code>: all value columns now USD (quote-ccy ÷ forward); previously totalpnl mixed JPY option P&amp;L with USD hedge P&amp;L, leaving USD-base pairs effectively unhedged. <code>update_data.py</code> and <code>ml_pipeline.py</code> aligned.</td></tr>
+  <tr><td>Hedge lookahead (−δ<sub>t</sub>·ΔF<sub>t</sub>)</td><td><span class="pill-ok">FIXED 2026-07-08</span></td><td>Daily hedge P&amp;L now uses the previous day's delta (−δ<sub>t−1</sub>·ΔF<sub>t</sub>). The old form flipped the holder's gamma P&amp;L sign, systematically inflating short-vol results by ≈ Γ·ΔF² per day.</td></tr>
+  <tr><td>Zero gamma/volga in panel</td><td><span class="pill-ok">FIXED 2026-07-08</span></td><td>Real analytic B76 greeks filled from the stored SABR vol (volga signed, $ per (1% vol)²; 89.5% of rows have |volga| &gt; $1). The LP volga budget now binds and the three objectives differentiate.</td></tr>
+  <tr><td>Mark-to-model P&amp;L</td><td><span class="pill-warn">KNOWN</span></td><td>Options are priced off the system's own SABR fit, not traded prices; tx-cost model is a flat 7.5% of |Δpos|×|vega|. Backtest results remain optimistic vs live trading.</td></tr>
+  <tr><td>Stale HTML reports</td><td><span class="pill-bad">STALE</span></td><td><code>backtest_2018_2025.html</code>, <code>vol_structure_backtest.html</code>, <code>backtest_results.csv</code>, <code>fx_system_memory.html</code> predate the rebuild (synthetic data / outdated architecture). Only <code>ml_portfolio_backtest.html</code> and <code>backtests/*.csv</code> are current.</td></tr>
+  <tr><td>Legacy pipeline steps</td><td><span class="pill-warn">KNOWN</span></td><td><code>pipeline.py</code> steps 1–2 (<code>get_data.py</code>/<code>fit_data.py</code>) reference CSV dirs that don't exist; <code>fill_gap.py</code> (interpolator) is obsolete now that real history is loaded — do not run it again.</td></tr>
+  <tr><td>New-option seeding rule</td><td><span class="pill-warn">MINOR</span></td><td><code>update_data.py</code> creates the monthly option set only when day-of-month ≤ 3 falls on a weekday; months whose first business day is the 4th+ get no new options.</td></tr>
+  <tr><td>Bug fixes applied 2026-07-07</td><td><span class="pill-ok">FIXED</span></td><td><code>main.py</code>: misplaced <code>__future__</code> import after double docstring (SyntaxError); <code>backtest.py</code> moved to <code>src/backtest.py</code> to match imports; Word smart-quotes <code>“””</code> in its docstring replaced with <code>"""</code>. These errors meant <code>main.py</code> had never successfully run in its committed form. Also: <code>backfill_history.py</code> printing "→" crashes under cp1252 — run with <code>PYTHONIOENCODING=utf-8</code>.</td></tr>
+</table>
+
+<h2>8. Strategy Parameters</h2>
+<div class="param-grid">
+  <div class="param-card"><div class="pk">Currencies</div><div class="pv">5</div><div class="pn">EURUSD, GBPUSD, AUDUSD, USDJPY, USDCAD</div></div>
+  <div class="param-card"><div class="pk">Entry Term</div><div class="pv">4–6.6M</div><div class="pn">TERM_LO=0.33, TERM_HI=0.55 yr</div></div>
+  <div class="param-card"><div class="pk">Volga Target</div><div class="pv">$10k/ccy</div><div class="pn">$50k total across 5 pairs</div></div>
+  <div class="param-card"><div class="pk">Objectives</div><div class="pv">3</div><div class="pn">theta, premium, expected_ret*</div></div>
+  <div class="param-card"><div class="pk">Rebalance</div><div class="pv">22d / 44d</div><div class="pn">≈ 1M and 2M</div></div>
+  <div class="param-card"><div class="pk">Vol Scaling</div><div class="pv">90d roll</div><div class="pn">to $1M ann vol per ccy</div></div>
+  <div class="param-card"><div class="pk">TX Cost</div><div class="pv">0.075</div><div class="pn">× |ΔPos| × |vega|</div></div>
+  <div class="param-card"><div class="pk">Warmup</div><div class="pv">2019-01-01</div><div class="pn">metrics cutoff (rolling burn-in)</div></div>
+  <div class="param-card"><div class="pk">SABR β</div><div class="pv">1.0</div><div class="pn">log-normal backbone</div></div>
+  <div class="param-card"><div class="pk">Universe</div><div class="pv">6M opts</div><div class="pn">25Δ/10Δ C&amp;P, new set monthly</div></div>
+  <div class="param-card"><div class="pk">ML target</div><div class="pv">21d fwd P&amp;L</div><div class="pn">XGBoost, 6M train window</div></div>
+  <div class="param-card"><div class="pk">ML OOS</div><div class="pv">96 windows</div><div class="pn">monthly, Jul 2018 → Jun 2026</div></div>
+</div>
+<p style="font-size:12px;color:var(--gray)">* expected_ret wired 2026-07-07 via <code>compute_expected_returns.py</code>.</p>
+
+<h2>9. Runbook</h2>
+<h3>Daily update (Bloomberg Terminal logged in)</h3>
+<div class="cmd-block">
+  <span class="cmd-comment"># snapshot today's surface, calibrate, extend panel, expected returns, re-run backtests</span>
+  <span class="cmd">run_update.bat</span>
+  <span class="cmd-comment"># or explicitly:</span>
+  <span class="cmd">python live_data.py &amp;&amp; python fast_backtest.py &amp;&amp; python update_data.py &amp;&amp; python compute_expected_returns.py &amp;&amp; python main.py &amp;&amp; python ml_pipeline.py</span>
+</div>
+<h3>One-off: load real SOFR rates (✔ run 2026-07-09; rerun only to extend history)</h3>
+<div class="cmd-block">
+  <span class="cmd-comment"># replaces sofr_rates.db contents with real SOFR/FF OIS 1M–6M,</span>
+  <span class="cmd-comment"># updates sabr_base + data.csv rate columns, then refresh downstream:</span>
+  <span class="cmd">python backfill_sofr.py</span>
+  <span class="cmd">python compute_expected_returns.py &amp;&amp; python main.py</span>
+</div>
+<h3>Gap fill after missed days</h3>
+<div class="cmd-block">
+  <span class="cmd-comment"># pull missing dates (already-loaded dates are skipped automatically)</span>
+  <span class="cmd">set PYTHONIOENCODING=utf-8 &amp;&amp; python backfill_history.py --start 2026-06-28 --end 2026-07-07</span>
+  <span class="cmd">python fast_backtest.py &amp;&amp; python update_data.py &amp;&amp; python main.py &amp;&amp; python ml_pipeline.py</span>
+</div>
+<h3>Full from-scratch rebuild (destructive — only if the panel is corrupted)</h3>
+<div class="cmd-block">
+  <span class="cmd-comment"># 1. back up fx.db and data.csv first</span>
+  <span class="cmd-comment"># 2. delete rows from sabr_cube, sabr_base, forwards (market_vols keeps the raw quotes)</span>
+  <span class="cmd-comment"># 3. reset data.csv to header-only, then:</span>
+  <span class="cmd">python fast_backtest.py &amp;&amp; python update_data.py &amp;&amp; python main.py &amp;&amp; python ml_pipeline.py</span>
+  <span class="cmd-comment"># timings (2026-07-07 run): SABR calibration ~18 min · data.csv rebuild ~12 min · LP backtest ~2 min · ML ~2 min</span>
+</div>
+
+<h2>10. File Inventory (current roles)</h2>
+<table>
+  <tr><th>File</th><th>Role</th></tr>
+  <tr><td><code>config.py</code></td><td>Paths, universe, tenors, strategy defaults</td></tr>
+  <tr><td><code>backfill_history.py</code></td><td>Bloomberg BDH history → market_vols (corrected tickers)</td></tr>
+  <tr><td><code>live_data.py</code> / <code>live_pipeline.py</code> / <code>live_portfolio.py</code></td><td>Daily snapshot, live positions, risk</td></tr>
+  <tr><td><code>fast_backtest.py</code></td><td>SABR calibration market_vols → sabr_cube/base/forwards (incremental by date)</td></tr>
+  <tr><td><code>update_data.py</code></td><td>Option panel builder → data.csv (incremental; empty file = full rebuild)</td></tr>
+  <tr><td><code>src/backtest.py</code> + <code>src/strategy.py</code></td><td>LP walk-forward engine (moved from root 2026-07-07)</td></tr>
+  <tr><td><code>main.py</code></td><td>LP backtest entry point → backtests/, C:\prod\backtests\</td></tr>
+  <tr><td><code>ml_pipeline.py</code></td><td>XGBoost walk-forward → ml_* outputs + dashboard</td></tr>
+  <tr><td><code>option_utilities.py</code> / <code>utilities.py</code> / <code>fxoption.py</code></td><td>SABR fit, B76 pricing, greeks, DB helpers</td></tr>
+  <tr><td><code>compute_expected_returns.py</code></td><td>Expected-return generator → expected_returns.csv + fills data.csv expected_ret (wired 2026-07-07; exports fresh sabr_cube.csv from fx.db)</td></tr>
+  <tr><td><code>patch_panel_units_greeks.py</code></td><td>One-time 2026-07-08 migration: USD units, lag-1 delta hedge, real gamma/volga (backup: <code>data.csv.bak_pre_greekfix</code>). Do not rerun on an already-patched panel.</td></tr>
+  <tr><td><code>fxvolvol_pkg/</code></td><td>Short vol-of-vol (SABR ν) relative-value strategy — greek-neutral strangle/straddle package; <code>run_study.py fx.db</code> runs the grid study on the real cube (activated 2026-07-08)</td></tr>
+  <tr><td><code>sofr_lookup.py</code></td><td>Shared USD rate curve lookup from sofr_rates.db (term-interpolated; 4% fallback)</td></tr>
+  <tr><td><code>backfill_sofr.py</code></td><td>Bloomberg SOFR/FF OIS refill for sofr_rates.db + rate propagation (pending Terminal)</td></tr>
+  <tr><td><code>option_comparison.py</code> / <code>portfolio_timeseries.py</code></td><td>SABR-vs-Bloomberg price validation reports</td></tr>
+  <tr><td><code>pipeline.py</code> / <code>run_update.bat</code></td><td>Orchestrators (pipeline.py steps 1–2 legacy — see §4)</td></tr>
+  <tr><td><code>get_data.py</code> / <code>fit_data.py</code> / <code>fill_gap.py</code></td><td><span class="pill-warn">LEGACY</span> superseded by backfill/live_data path; do not run fill_gap again</td></tr>
+  <tr><td><code>fx.db.bak_synthetic</code> / <code>data.csv.bak_synthetic</code> / <code>data.csv.old_synthetic</code></td><td>Pre-rebuild snapshots of the synthetic era (keep for audit)</td></tr>
+</table>
+
+<footer>
+  FX Options SABR Trading System · PRD v3.0 · Rebuilt on real Bloomberg data 2026-07-07 · Maintained with Claude Code<br>
+  Update this document whenever the data pipeline, strategy parameters, or backtest results change.
+</footer>
+
+</div>
+</body>
+</html>
